@@ -25,7 +25,7 @@ body{background:radial-gradient(ellipse at 50% 20%,#091428 0%,#040208 80%);overf
 #msg.show{opacity:1}
 #msg.gameover{color:#cc0000;animation:bpulse .5s ease-in-out infinite alternate}
 @keyframes bpulse{0%{color:#880000;transform:translate(-50%,-50%) scale(0.93)}100%{color:#ff0000;transform:translate(-50%,-50%) scale(1.08)}}
-#levelup{position:fixed;top:28%;left:50%;transform:translate(-50%,-50%);font-size:38px;color:#FFD700;opacity:0;transition:.3s;z-index:15;pointer-events:none;font-family:'Bangers',cursive;letter-spacing:4px}
+#levelup{position:fixed;top:28%;left:50%;transform:translate(-50%,-50%);font-size:38px;color:#FFD700;opacity:0;transition:.3s;z-index:15;pointer-events:none;font-family:'Bangers',cursive;letter-spacing:4px;text-align:center}
 #levelup.show{opacity:1}
 #panel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:340px;max-height:92vh;overflow-y:auto;background:linear-gradient(160deg,rgba(5,2,18,0.99),rgba(12,3,35,0.99));color:#fff;padding:24px 20px;border-radius:26px;z-index:20;border:2px solid rgba(140,80,255,0.5);box-shadow:0 0 80px rgba(80,20,180,0.6),0 0 200px rgba(40,0,120,0.3);text-align:center}
 #panel.hidden{display:none!important}
@@ -113,7 +113,7 @@ const PTS_LVL=30,MAX_LVL=11,INV=300;
 let MAX_LIVES=1;
 const MORT_SUBITE=11;
 const isMob=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||W()<700;
-let hasFranc=false;
+let hasFranc=localStorage.getItem('flc_holder')==='true';  // dernier état connu, revérifié au chargement
 let francBalance=0;
 let walletLinked=false;
 let unlockReason=localStorage.getItem('flc_reason')||null;  // "solana" | "ton" | "stars" | null
@@ -135,6 +135,7 @@ function gameTimeStr(){
   const h=gameHour();
   let hh=Math.floor(h)%24;
   const mm=Math.floor((h%1)*60);
+  if(LANG==='fr')return (hh<10?'0':'')+hh+'h'+(mm<10?'0':'')+mm;
   const ampm=hh>=12?'PM':'AM';
   if(hh===0)hh=12;
   else if(hh>12)hh-=12;
@@ -340,6 +341,7 @@ function startGame(){
   updateUI();showMsg('GO!',800);
   if(isMob){setMob(true);applyIM();}
   if(af)cancelAnimationFrame(af);
+  _loopTs=0;
   loop();
 }
 function tickT(){
@@ -365,6 +367,15 @@ function loseL(){
     spinOn=false;spinA=0;
   },1400);
 }
+// Écran d'accueil d'origine, réaffiché après une partie
+const MENU_HTML=document.getElementById('panel').innerHTML;
+function showMenu(){
+  const p=document.getElementById('panel');
+  p.innerHTML=MENU_HTML;p.style.borderColor='';p.style.boxShadow='';
+  p.classList.remove('hidden');
+  document.getElementById('msg').className='';
+  applyLang();updateFrancUI();
+}
 function gameOver(){
   if(!S)return;S.running=false;
   clearInterval(tInt);clearInterval(sInt);setMob(false);
@@ -381,9 +392,10 @@ function gameOver(){
     p.style.borderColor='rgba(200,0,0,0.7)';p.style.boxShadow='0 0 80px rgba(180,0,0,0.7)';
     p.innerHTML='<h2 style="color:#ff0000">'+T('gameOver')+'</h2>'+
       '<p style="font-size:17px;color:#FFD700;font-family:Bangers,cursive;letter-spacing:2px">'+T('score')+' : <b>'+S.score+'</b> pts</p>'+
-      '<p style="color:#c9aaee">'+T('level')+': <b style="color:#fff">'+getLv()+'</b>'+(isMS()?'<br><span style="color:#ff4444">MORT SUBITE</span>':'')+'</p>'+
+      '<p style="color:#c9aaee">'+T('level')+': <b style="color:#fff">'+getLv()+'</b>'+(isMS()?'<br><span style="color:#ff4444">'+(LANG==='fr'?'MORT SUBITE':'SUDDEN DEATH')+'</span>':'')+'</p>'+
       '<p style="color:#a3e635;font-size:14px">&#x1F3C6; '+T('best')+': <b style="color:#FFD700">'+best+'</b></p>'+
-      '<button class="btn btn-red" onclick="startGame('+hasFranc+')">'+T('retry')+'</button>';
+      '<button class="btn btn-red" onclick="startGame()">'+T('retry')+'</button>'+
+      '<button class="btn" onclick="showMenu()" style="margin-top:10px;background:linear-gradient(135deg,#7c3aed,#5b21b6)">&#x2630; '+T('menu')+'</button>';
     p.classList.remove('hidden');document.getElementById('msg').className='';
   },2200);
 }
@@ -940,7 +952,7 @@ function checkCols(){
       if(!pBulls[i])continue;const b=pBulls[i];let hit=false;
       for(let j=objs.length-1;j>=0;j--){
         if(!objs[j])continue;const o=objs[j];
-        const shootable=['homing_enemy','enemy','croco','shark','snake','hippo','barrel','mine','turtle'];
+        const shootable=['homing_enemy','enemy','croco','shark','snake','eagle','hippo','barrel','mine','turtle'];
         if(!shootable.includes(o.type))continue;
         // Serpent : collision sur chaque segment (hitbox réelle large)
         let collides=false;
@@ -1909,22 +1921,29 @@ function drawSavFX(){
 function drawHUD(){
   // Night vignette handled by sky overlay
   const lv=getLv();
-  ctx.fillStyle=isMS()?'rgba(255,60,60,.8)':'rgba(255,255,255,.55)';ctx.font='bold 11px monospace';ctx.textAlign='left';ctx.fillText(isMS()?'MORT SUBITE':'LVL '+lv,RL()+6,H()-22);
+  ctx.fillStyle=isMS()?'rgba(255,60,60,.8)':'rgba(255,255,255,.55)';ctx.font='bold 11px monospace';ctx.textAlign='left';ctx.fillText(isMS()?(LANG==='fr'?'MORT SUBITE':'SUDDEN DEATH'):(LANG==='fr'?'NIV ':'LVL ')+lv,RL()+6,H()-50);
   if(!isMob&&S&&S.running&&getLv()>=4){const lv2=getLv();ctx.fillStyle='rgba(0,200,255,0.5)';ctx.font='9px monospace';ctx.fillText(lv2>=6?'[Space] Machine gun':'[Space] Fire',RL()+6,H()-8);}
-  if(hasFranc){ctx.fillStyle='rgba(163,230,53,0.7)';ctx.font='9px monospace';ctx.textAlign='right';ctx.fillText('$FRANC '+(LANG==='fr'?'prochain bonus: ':'next bonus: ')+nextFrancBonus+'pts',RR()-6,H()-8);}
+  if(hasFranc){ctx.fillStyle='rgba(163,230,53,0.7)';ctx.font='9px monospace';ctx.textAlign='right';ctx.fillText('$FRANC '+(LANG==='fr'?'prochain bonus: ':'next bonus: ')+nextFrancBonus+'pts',RR()-6,H()-50);}
   // Combo counter hint
   if(comboCount>0&&comboMult===1){
     ctx.fillStyle='rgba(255,215,0,0.7)';ctx.font='bold 10px Bangers,cursive';ctx.textAlign='center';
-    ctx.fillText('Combo: '+comboCount+'/3',W()/2,H()-22);
+    ctx.fillText('Combo: '+comboCount+'/3',W()/2,H()-66);
   }
   ctx.textAlign='left';
 }
+// Le jeu avance toujours à 60 pas par seconde, quel que soit l'écran (60, 90, 120 Hz...)
+const STEP=1000/60;
+let _loopTs=0,_loopAcc=0;
 function loop(){
-  if(paused)return; // stop rAF loop when paused
-  try{
+  if(paused){_loopTs=0;return;} // stop rAF loop when paused
+  const now=performance.now();
+  if(!_loopTs){_loopTs=now;_loopAcc=STEP;}
+  _loopAcc=Math.min(_loopAcc+now-_loopTs,STEP*4);_loopTs=now;
+  let n=0;while(_loopAcc>=STEP-1){_loopAcc-=STEP;n++;}
+  if(n)try{
     ctx.save();if(shkD>0)ctx.translate((Math.random()-.5)*shk*2,(Math.random()-.5)*shk*2);
     drawScene();ctx.restore();
-    if(S&&S.running)update();
+    while(n-->0&&S&&S.running)update();
   }catch(e){
     // Protect RAF from dying on any JS error — log but continue
     console.error('Hormuz loop error:',e);
@@ -2140,7 +2159,7 @@ function togglePause(){
     ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillText('⏸ PAUSE',W()/2,H()/2);
     ctx.font='18px Fredoka One,cursive';ctx.fillStyle='#c9aaee';
-    ctx.fillText('Tap to resume',W()/2,H()/2+50);
+    ctx.fillText(LANG==='fr'?'Touche pour reprendre':'Tap to resume',W()/2,H()/2+50);
   } else {
     tInt=setInterval(tickT,1000);
     sInt=setInterval(spawnO,875);
@@ -2165,6 +2184,7 @@ C.addEventListener('touchstart',e=>{if(paused){e.preventDefault();togglePause();
 // ══════════════════════════════════════════════
 
 function openWallet(){
+  _walletAt=Date.now();
   const tg=window.Telegram?.WebApp;
   if(tg&&tg.openTelegramLink){tg.openTelegramLink(WALLET_URL);}
   else{window.open(WALLET_URL,'_blank');}
@@ -2227,7 +2247,10 @@ function updateFrancUI(){
   if(playBtn){playBtn.disabled=false;playBtn.style.opacity='1';playBtn.innerHTML=T('play');}
 }
 
+let _detecting=false,_lastDetect=0,_walletAt=0;
 async function detectFranc(){
+  if(_detecting||Date.now()-_lastDetect<4000)return;
+  _detecting=true;_lastDetect=Date.now();
   const tg=window.Telegram?.WebApp;
   if(tg){tg.ready();tg.expand();}
   try{
@@ -2258,14 +2281,16 @@ async function detectFranc(){
       localStorage.setItem('flc_walletLinked',JSON.stringify(walletLinked));
       localStorage.setItem('flc_reason',unlockReason||'');
     }
-  }catch(e){hasFranc=false;}
-  MAX_LIVES=hasFranc?10:1;
+  }catch(e){} // réseau coupé : on garde le dernier état connu
+  finally{_detecting=false;}
+  if(!S?.running)MAX_LIVES=hasFranc?10:1;
+  else if(hasFranc&&MAX_LIVES===1){MAX_LIVES=10;S.lives+=9;updateUI();} // $FRANC trouvé juste après le départ
   updateFrancUI();
-  // Re-check when user returns from wallet Mini App (non-running only)
-  document.addEventListener('visibilitychange',()=>{
-    if(!document.hidden&&!S?.running)detectFranc();
-  },{once:false});
 }
+// Re-check when user returns from wallet Mini App (non-running only)
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&!S?.running)detectFranc();
+});
 
 // Scores 100% locaux (localStorage) — pas de sauvegarde en ligne
 function saveScore(){
@@ -2286,8 +2311,11 @@ function getTop3(){
 detectFranc();
 // Appliquer la langue choisie au chargement
 applyLang();
-// Re-poll every 10s while on menu
-setInterval(()=>{if(!S?.running)detectFranc();},10000);
+// Au menu : revérification rapide seulement si le joueur vient d'ouvrir son wallet, sinon toutes les 2 min
+setInterval(()=>{
+  if(S?.running||hasFranc||document.hidden)return;
+  if(Date.now()-_walletAt<300000||Date.now()-_lastDetect>120000)detectFranc();
+},10000);
 
 
 // Split a rock or trunk into 2 smaller pieces — fragments cannot be re-split
