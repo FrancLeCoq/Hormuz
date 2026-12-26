@@ -1,40 +1,67 @@
 # ⚓ Hormuz
 
-A river navigation game built in pure HTML5/Canvas — no external dependencies required.
+A 3D river-running arcade game for the browser and Telegram: rescue the chicks, survive the river, sink the bosses.
+Real-time WebGL, no build step, no image files: every model, texture, sound and note of music is generated in code.
 
 ## 🎮 Play
 
-Simply open `index.html` in any modern browser.  
+Serve the folder with any static server (GitHub Pages works as is) and open `index.html`.
+
+The previous 2D version is kept, playable, in [`v1/`](v1/). It loads its pictures from the PNG files at the root of the `main` branch, so keep those files. Devices without WebGL are sent there automatically.
 
 ## 🕹️ Controls
 
-| Action | Keyboard | Mobile |
-|--------|----------|--------|
-| Move | Arrow keys / WASD | Drag finger or Joystick |
-| Machine gun fire | Space | 🔫 Button |
-| Shield | X | 🛡 Button |
+| Action | Keyboard / mouse | Mobile |
+|--------|------------------|--------|
+| Steer | Arrow keys, WASD or mouse | Drag, or joystick (pause menu) |
+| Turbo: dash through rocks, logs and mines | Space or left click | TURBO button, double tap or second finger |
+| Cocorico: shock wave that clears the river | E, Shift or right click | COCORICO button, when full |
+| Pause and settings | P or Esc | Pause button |
+
+The boat fires by itself.
 
 ## 📋 Rules
 
-- Collect **drowning chicks** to score points
-  - 🐥 Small = 1 pt · 🐤 Medium = 2 pts · 🐣 Large = 3 pts
-- Each chick collected adds **+10 seconds** to the timer
-- **30 points** = advance to next level
+- Chicks are worth 1 to 4 points. They follow the boat in a convoy.
+- Chain rescues and hits to raise the combo: ×2, ×3, ×4, then ×5.
+- Turbo uses energy, which comes back over time and faster with each rescue.
+- Crates hold a shield, a multi-shot, a chick magnet or slow motion.
+- Without $FRANC: 1 life. With $FRANC: 10 lives, plus one every 250 points.
 
-## 🗺️ Level Progression
+## 🗺️ Level progression
 
-| Level | New feature |
+Level 2 opens at 30 points. Each following level needs 30 more points than the one before.
+
+| Level | What is new |
 |-------|-------------|
-| 1–3 | Rocks, logs, crocodiles |
-| 2+ | Floating mines |
-| 4+ | Pirate ships |
-| 5+ | Whirlpools (suck obstacles in!) |
-| 6+ | Armed pirates + Machine gun + Shield |
-| 7+ | 🍬 Immunity candy · 🦈 Sharks |
-| 8+ | 🏝 Central islands blocking passage |
-| 9+ | Narrow passage zones |
-| 10+ | Smart homing pirate ships |
-| 11+ | 💀 SUDDEN DEATH — unlimited, 2× pirate boats |
+| 1 | Rocks, logs, crocodiles |
+| 2 | Mines, rock barriers |
+| 3 | Hippos |
+| 4 | Pirate boats, currents, barrels, turtles · **Boss: the Black Galleon** |
+| 5 | Whirlpools, river snakes |
+| 6 | Armed hunters |
+| 7 | Sharks, candy · **Boss: the Kraken** |
+| 8 | Islands |
+| 9 | Sharks from behind |
+| 10 | Eagles, smarter hunters · **Boss: Crocozilla** |
+| 11 | 💀 Sudden death: endless, faster and faster, bosses in turn |
+
+The scenery changes every two levels, with day, night and weather.
+
+## 🧩 Files
+
+| File | Role |
+|------|------|
+| `js/core.js` | Settings, texts (FR/EN), shared 3D tools |
+| `js/world.js` | River, scenery, sky, water, weather |
+| `js/fx.js` | Rendering, particles, visual effects |
+| `js/models.js` | Boat, animals, bosses |
+| `js/game.js` | Rules, enemies, controls |
+| `js/audio.js` | Sound effects and music |
+| `js/franc.js` | Telegram, wallet, best scores |
+| `js/ui.js` | Menus and in-game display |
+
+Third-party components: [three.js](https://threejs.org) (MIT licence, see `lib/LICENSE-three.txt`), Lilita One and Outfit fonts (SIL Open Font License, see `fonts/`).
 
 ## LICENCE
 
