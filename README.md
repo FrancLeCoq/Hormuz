@@ -26,37 +26,44 @@ The boat fires by itself.
 - Chain rescues and hits to raise the combo: ×2, ×3, ×4, then ×5.
 - Turbo uses energy, which comes back over time and faster with each rescue.
 - Crates hold a shield, a multi-shot, a chick magnet or slow motion. The first crate of a run is always a shield.
-- Without $FRANC: 1 life. With $FRANC: 10 lives, plus one every 250 points.
+- Without $FRANC: 1 life. With $FRANC: 10 lives, plus one every 250 points until sudden death.
+
+- Entering a new world: pick one of three upgrades, kept until the end of the run (extra cannon, piercing shots, shock turbo, gunner chicks…).
+- A run is saved as you play. If you quit, the menu offers to resume it.
 
 ## 🗺️ Level progression
 
-Level 2 opens at 30 points. Each following level needs 30 more points than the one before.
+20 levels in 10 worlds, then sudden death. Fill the bar to finish a level: 30 points for level 1, then 40 more each time. Every other level ends with a boss. A full run to level 20 takes about 20 to 30 minutes.
 
-| Level | What is new |
-|-------|-------------|
-| 1 | Rocks, logs, crocodiles |
-| 2 | Mines, rock barriers |
-| 3 | Hippos |
-| 4 | Pirate boats, currents, barrels, turtles · **Boss: the Black Galleon** |
-| 5 | Whirlpools, river snakes |
-| 6 | Armed hunters |
-| 7 | Sharks, candy · **Boss: the Kraken** |
-| 8 | Islands |
-| 9 | Sharks from behind |
-| 10 | Eagles, smarter hunters · **Boss: Crocozilla** |
-| 11 | 💀 Sudden death: endless, faster and faster, bosses in turn |
+| Levels | World | New enemies | Special event | Boss |
+|--------|-------|-------------|---------------|------|
+| 1–2 | Emerald jungle | Crocodiles, mines, piranhas, rock barriers | | |
+| 3–4 | Sunken ruins | Hippos, pirate boats, barrels, turtles | Chick shower | The Black Galleon |
+| 5–6 | Hormuz canyon | Bats, river snakes, eagles, whirlpools | Rapids | Baron Fox |
+| 7–8 | Cursed swamp | Toads, witches, ghosts | Fox raid | The Toad King |
+| 9–10 | Frozen fjord | Icebergs, sharks, yetis, armed hunters | Storm | The Kraken |
+| 11–12 | Valley of the pharaohs | Scarab swarms, mummies | Sacred swarm | The Nile Hydra |
+| 13–14 | Coral lagoon | Pufferfish, giant crabs, electric jellyfish, islands | Chick shower | Crocozilla |
+| 15–16 | Crystal caves | Spiders | Rapids | The Crystal Colossus |
+| 17–18 | Neon city | Drones, laser barriers | Ambush | Mecha-Fox |
+| 19–20 | Volcano's maw | Imps, lava geysers | Rain of fire | The Volcano Dragon |
+| 21 | 💀 Sudden death | Everything at once | Endless, faster and faster | All nine, in turn |
 
-The scenery changes every two levels, with day, night and weather.
+Baron Fox (Baron Goupil in French) also shows up between bosses to steal chicks from the convoy: sink him to get them back.
 
 ## 🧩 Files
 
 | File | Role |
 |------|------|
 | `js/core.js` | Settings, texts (FR/EN), shared 3D tools |
-| `js/world.js` | River, scenery, sky, water, weather |
+| `js/world.js` | River, sky, water, weather, first worlds |
+| `js/decors.js` | Scenery of the later worlds |
 | `js/fx.js` | Rendering, particles, visual effects |
-| `js/models.js` | Boat, animals, bosses |
-| `js/game.js` | Rules, enemies, controls |
+| `js/models.js` | Boat, animals, first bosses |
+| `js/monsters.js` | Models of the newer enemies and bosses |
+| `js/game.js` | Rules, levels, upgrades, controls |
+| `js/enemies.js` | Enemy behaviour, spawns, special events |
+| `js/bosses.js` | Bosses and their attacks |
 | `js/audio.js` | Sound effects and music |
 | `js/franc.js` | Telegram, wallet, best scores |
 | `js/ui.js` | Menus and in-game display |

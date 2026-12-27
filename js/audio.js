@@ -2,6 +2,12 @@
    HORMUZ 3D — son : effets et musique entièrement synthétisés
    ══════════════════════════════════════════════════════════════ */
 'use strict';
+/* Une grille par monde : r fondamentales des 8 mesures · s gamme (1 = mineur puis majeur) */
+const SONGS = [
+  { r: [50, 50, 46, 48, 50, 50, 53, 48], s: 1 }, { r: [45, 45, 41, 43, 45, 48, 41, 43], s: 1 }, { r: [52, 52, 53, 52, 50, 50, 53, 52], s: [0, 1, 4, 7, 10, 12] }, { r: [43, 43, 46, 42, 43, 43, 39, 42], s: [0, 3, 6, 10, 12, 15] },
+  { r: [47, 43, 50, 45, 47, 43, 50, 54], s: 1 }, { r: [45, 46, 45, 43, 45, 46, 48, 46], s: [0, 1, 4, 5, 8, 12] }, { r: [48, 53, 45, 43, 48, 53, 50, 43], s: [0, 4, 7, 9, 12, 16] }, { r: [49, 45, 47, 52, 49, 45, 40, 47], s: [0, 2, 7, 9, 12, 14] },
+  { r: [42, 42, 50, 52, 42, 42, 45, 47], s: 0 }, { r: [41, 41, 44, 39, 41, 41, 37, 39], s: 0 }, { r: [40, 40, 41, 40, 40, 43, 41, 40], s: 0 }
+];
 const Sound = {
   ac: null, sfxOn: store.get('hz_sfx', '1') === '1', musOn: store.get('hz_mus', '1') === '1', last: {}, inten: 0, boss: false, bi: 0, step: 0, nt: 0,
   init() {
@@ -36,7 +42,7 @@ const Sound = {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.v || .4, t + (o.a || .005)); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(f); f.connect(g); g.connect(o.out || this.sfx); s.start(t, Math.random()); s.stop(t + d + .02);
   },
   play(n, p = 0) {
-    if (!this.ac || !this.sfxOn) return; const now = performance.now(), gap = { shoot: 55, hit: 45, boom: 70, splash: 90, tink: 60 }[n] || 20; if (now - (this.last[n] || 0) < gap) return; this.last[n] = now;
+    if (!this.ac || !this.sfxOn) return; const now = performance.now(), gap = { shoot: 55, hit: 45, boom: 70, splash: 90, tink: 60, zap: 160, croak: 240, laser: 120, fire: 200 }[n] || 20; if (now - (this.last[n] || 0) < gap) return; this.last[n] = now;
     const S = this, r = .94 + Math.random() * .12;
     try {
       ({
@@ -64,7 +70,13 @@ const Sound = {
         alarm() { for (let i = 0; i < 3; i++) { S.tone(520, 520, .16, { w: 'square', v: .09, t: i * .34 }); S.tone(390, 390, .16, { w: 'square', v: .09, t: i * .34 + .17 }); } },
         thunder() { S.noise(2.2, { f0: 900, f1: 50, v: .5, a: .03, t: .25 }); S.noise(.3, { f0: 4000, f1: 400, v: .25, t: .2 }); },
         over() { [0, -3, -7, -12].forEach((s, i) => S.tone(392 * Math.pow(2, s / 12), 392 * Math.pow(2, s / 12), .7, { w: 'triangle', v: .22, t: i * .24 })); },
-        crow() { S.crow(); }
+        crow() { S.crow(); },
+        laugh() { for (let i = 0; i < 5; i++) S.tone((620 - i * 34) * r, (430 - i * 26) * r, .1, { w: 'sawtooth', v: .1, t: i * .115 }); },
+        laser() { S.tone(1500, 240, .5, { w: 'sawtooth', v: .13 }); S.tone(90, 70, .5, { w: 'square', v: .12 }); },
+        zap() { S.noise(.18, { f: 'bandpass', f0: 4200, f1: 1800, v: .14, q: 4 }); S.tone(240 * r, 90, .15, { w: 'square', v: .06 }); },
+        fire() { S.noise(.9, { f0: 500, f1: 1500, v: .5, a: .12 }); S.tone(80, 46, .8, { w: 'sawtooth', v: .2, a: .1 }); },
+        croak() { for (let i = 0; i < 3; i++) S.tone(150 * r, 95, .07, { w: 'square', v: .1, t: i * .075 }); },
+        steal() { [0, -2, -5].forEach((s, i) => S.tone(700 * Math.pow(2, s / 12), 640 * Math.pow(2, s / 12), .12, { w: 'square', v: .08, t: i * .1 })); }
       })[n]?.();
     } catch (e) {}
   },
@@ -85,8 +97,7 @@ const Sound = {
   },
   note(s, t, st) {
     const M = this.mus, I = this.inten, B = this.boss, m = n => 440 * Math.pow(2, (n - 69) / 12), bar = s >> 4, k = s % 16;
-    const roots = B ? [45, 45, 48, 44, 45, 45, 50, 44] : [[50, 50, 46, 48, 50, 50, 53, 48], [45, 45, 41, 43, 45, 48, 41, 43], [52, 52, 53, 52, 50, 50, 53, 52], [47, 43, 50, 45, 47, 43, 50, 54], [41, 41, 44, 39, 41, 41, 37, 39], [40, 40, 41, 40, 40, 43, 41, 40]][this.bi];
-    const minor = [0, 3, 7, 10, 12, 15], major = [0, 4, 7, 11, 12, 16], R = roots[bar], sc = B || this.bi > 3 ? minor : (this.bi === 2 ? [0, 1, 4, 7, 10, 12] : bar % 4 === 2 || bar % 4 === 3 ? major : minor);
+    const Z = SONGS[this.bi] || SONGS[0], R = (B ? [45, 45, 48, 44, 45, 45, 50, 44] : Z.r)[bar], minor = [0, 3, 7, 10, 12, 15], sc = B ? minor : Array.isArray(Z.s) ? Z.s : Z.s && bar % 4 > 1 ? [0, 4, 7, 11, 12, 16] : minor;
     const x = { out: M, t: Math.max(0, t) };
     if (k === 0) for (const n of [0, 2, 4]) { this.tone(m(R + 12 + sc[n]), m(R + 12 + sc[n]), st * 15, { ...x, w: 'triangle', v: .05, a: .25 }); }
     const bp = B ? [0, 2, 3, 6, 8, 10, 11, 14] : I > .3 ? [0, 3, 6, 8, 11, 14] : [0, 6, 8]; if (bp.includes(k)) this.tone(m(R - 12), m(R - 12), st * 1.9, { ...x, w: 'sawtooth', v: .11 }), this.tone(m(R - 12), m(R - 12), st * 2, { ...x, v: .22 });
