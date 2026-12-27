@@ -21,7 +21,7 @@ const K = {
   mine: { r: .85, hp: 2, foam: 1.3, hurt: 1, sm: 1, boom: 4.2, pts: 1 }, hippo: { r: 1.25, lz: .8, hp: 7, foam: 2.2, hurt: 1, eat: 1, pts: 2 }, enemy: { r: 1.15, lz: 1.6, hp: 5, foam: 2.6, hurt: 1, pts: 2 },
   hunter: { r: 1.15, lz: 1.6, hp: 6, foam: 2.6, hurt: 1, pts: 3 }, barrel: { r: .7, hp: 2, foam: 1.1, hurt: 1, sm: 1, boom: 6, pts: 1 }, turtle: { r: 1, hp: 4, foam: 1.6, hurt: 1, pts: 1 },
   shark: { r: .7, lz: 1.8, hp: 5, foam: 1.7, hurt: 1, eat: 1, pts: 2 }, snake: { r: .5, hp: 4, foam: 0, hurt: 1, eat: 1, pts: 2 }, eagle: { r: .8, lx: 1, hp: 3, foam: 0, hurt: 1, air: 1, pts: 2 },
-  whirl: { r: 3.4, foam: 0 }, current: { r: 0, foam: 0 }, island: { r: 3.1, foam: 5, hurt: 1, hard: 1, solid: 1 }, gate: { r: 0, foam: 0 }, tentacle: { r: 1.05, hurt: 1, hp: 6, foam: 0, stay: 1 }
+  whirl: { r: 3.4, foam: 0 }, current: { r: 0, foam: 0 }, island: { r: 3.1, foam: 5, hurt: 1, hard: 1, solid: 1 }, gate: { r: 0, foam: 0 }, tentacle: { r: .95, hurt: 1, hp: 6, foam: 0, stay: 1 }
 };
 const POWS = ['shield', 'multi', 'magnet', 'slow'];
 const SHOOT = e => { const k = K[e.t]; return k.hp && !e.dead && !(e.t === 'hippo' && e.up < .5) && !(e.t === 'tentacle' && e.up < .5) && !(e.t === 'eagle' && e.y > 5); };
@@ -41,13 +41,14 @@ const flowBase = () => 12 + (getLv() - 1) * 1.15 + Math.min(9, (S.msT || 0) * .0
 const MAXN = { hippo: 1, croco: 2, shark: 2, snake: 1, eagle: 1, hunter: 2, enemy: 2, mine: 4, barrel: 3, whirl: 1, island: 1, turtle: 2, rock: 5, trunk: 3, current: 1 };
 const Spawn = {
   obs: 0, chk: 0, crt: 0, lx: 0,
-  reset() { const s = World.S; this.obs = s + 26; this.chk = s + 4; this.crt = s + 150; this.lx = 0; },
-  x(m = 1.6) { let x, n = 0; do { x = Math.random() < .3 ? clamp(boat.x + rnd(-2, 2), -LIMX, LIMX) : rnd(-RIVER + m, RIVER - m); } while (Math.abs(x - this.lx) < 3.4 && n++ < 6); return this.lx = x; },
+  reset() { const s = World.S; this.obs = s + 26; this.chk = s + 4; this.crt = s + 34; this.lx = 0; },
+  soft: () => getLv() > 1 ? 0 : smooth(40, 4, S.gameSeconds),     // départ en douceur : 1 → 0 pendant les 40 premières secondes
+  x(m = 1.6) { let x, n = 0; do { x = Math.random() < .3 * (1 - this.soft()) ? clamp(boat.x + rnd(-2, 2), -LIMX, LIMX) : rnd(-RIVER + m, RIVER - m); } while (Math.abs(x - this.lx) < 3.4 && n++ < 6); return this.lx = x; },
   step() {
     const lv = getLv(), s = World.S, Z = -128;
     if (s > this.chk) { this.chicks(lv, Z); this.chk = s + rnd(66, 88) + lv * 1.6; }
-    if (s > this.crt) { add('crate', this.x(), Z, { pow: pick(boss ? ['shield', 'multi', 'multi'] : POWS) }); this.crt = s + rnd(260, 360); }
-    if (s > this.obs) { this.obs = s + (lerp(17, 12.2, (lv - 1) / 10) - Math.min(3, (S.msT || 0) * .012)) * (boss ? 2.6 : 1) * rnd(.75, 1.25); this.obstacle(lv, Z); }
+    if (s > this.crt) { const first = !S.crate1; S.crate1 = 1; add('crate', first ? rnd(-3, 3) : this.x(), Z, { pow: first ? 'shield' : pick(boss ? ['shield', 'multi', 'multi'] : POWS) }); this.crt = s + rnd(260, 360); }
+    if (s > this.obs) { this.obs = s + (lerp(17, 12.2, (lv - 1) / 10) - Math.min(3, (S.msT || 0) * .012)) * (boss ? 2.6 : 1) * (1 + this.soft() * .9) * rnd(.75, 1.25); this.obstacle(lv, Z); }
   },
   chicks(lv, Z) {
     const pts = () => { const r = Math.random(); return lv >= 5 && r < .1 ? 4 : r < .22 ? 3 : r < .5 ? 2 : 1; }, r = Math.random(), x = this.x(2.2);
@@ -104,7 +105,7 @@ function gameOver() {
   S.running = false; G.mode = 'over'; G.dead = .001; G.slowmo = 1.1; Sound.boss = false; Sound.muffle(true); Sound.play('bigboom'); Sound.play('over'); haptic('error');
   Parts.boom(boat.x, 1.2, boat.z, 2); Parts.feathers(boat.x, 2, boat.z, 26, ['#ff9a3c', '#0fb5a6', '#1f5bff']); saveScore(); UI.over();
 }
-function togglePause(force) { if (!S.running) return; paused = force === undefined ? !paused : force; if (paused) Sound.muffle(true); else Sound.muffle(false); UI.pause(paused); }
+function togglePause(force) { if (!S.running) return; paused = force === undefined ? !paused : force; if (paused) Sound.muffle(true); else { Sound.muffle(false); if (G.T - (S.res ?? -9) > 5) { S.res = G.T; G.ts = .12; G.slowmo = Math.max(G.slowmo, .7); } } UI.pause(paused); }
 
 function addScore(n, x, y, z, cls) {
   S.score += n; if (x !== undefined) Pop.show('+' + n, x, y, z, cls);
@@ -121,7 +122,7 @@ function save(e) { // un poussin est sauvé
 function take(e) { // bonus ramassé
   const t = e.t; if (t === 'chick') return save(e);
   Parts.burst(e.x, 1.4, e.z, 20, { c: ['#ffffff', '#ffe37a'], v: 9, l: .6, s: .34, add: 1, g: 6 }); haptic('success');
-  if (t === 'gold') { comboUp(2); S.saved++; addScore(10, e.x, 3, e.z, 'big'); if (S.lives < MAX_LIVES) { S.lives++; Pop.show(T('life'), boat.x, 4.6, boat.z, 'life'); } gain(40, 20); Sound.play('gold'); }
+  if (t === 'gold') { comboUp(2); S.saved++; addScore(10, e.x, 3, e.z, 'huge'); if (S.lives < MAX_LIVES) { S.lives++; Pop.show(T('life'), boat.x, 4.6, boat.z, 'life'); } gain(40, 20); Sound.play('gold'); }
   else if (t === 'candy') { boat.inv = Math.max(boat.inv, 5); boat.star = 5; UI.toast(T('candy'), 'pink'); Sound.play('power'); }
   else { const p = e.pow; if (p === 'shield') S.shield = 1; else S[p] = p === 'slow' ? 6 : 11; UI.toast(T(p), p); Sound.play('power'); }
 }
@@ -144,7 +145,7 @@ function destroy(e, silent) {
 }
 function hitBoat(force) {
   if (!S.running || boat.inv > 0 || boat.dash > 0) return false;
-  Sound.play('hurt'); haptic('heavy'); shake(1); Gfx.hit = 1; Parts.boom(boat.x, 1, boat.z, .8); G.stop = .09;
+  Sound.play('hurt'); haptic('heavy'); shake(1); Gfx.hit = 1; Parts.boom(boat.x, .8, boat.z + .6, .34); G.stop = .09;
   if (S.shield) { S.shield = 0; boat.inv = 1.6; Sound.play('shield'); Parts.burst(boat.x, 1.4, boat.z, 26, { c: ['#38e8ff', '#ffffff'], v: 12, l: .7, s: .4, add: 1, g: 3 }); return true; }
   S.lives--; S.combo = 0; S.mult = 1; S.ct = 0; UI.combo(false); if (S.lives <= 0) { S.lives = 0; UI.hud(true); gameOver(); return true; }
   boat.inv = 3.2; boat.vz += 9; eb.clear();
@@ -172,7 +173,7 @@ function autoFire(dt) {
   for (let i = 0; i < n; i++) { const o = i - (n - 1) / 2, a = a0 + (S.multi > 0 ? o * .085 : 0); pb.add(boat.x + o * .5, boat.z - 2.6, Math.sin(a) * sp, -Math.cos(a) * sp, { l: 1.15, r: .5 }); }
   Parts.emit(boat.x, 1.1, boat.z - 2.9, 0, 0, 0, .07, 1.7, '#8ff3ff', 2.5); Sound.play('shoot'); boat.fire = lerp(.46, .24, (lv - 1) / 10) * (S.multi > 0 ? .8 : 1);
 }
-function enemyShot(x, z, sp, o = {}) { const d = Math.hypot(boat.x - x, boat.z - z) || 1, a = Math.atan2(boat.x - x, boat.z - z) + (o.a || 0); eb.add(x, z, Math.sin(a) * sp, Math.cos(a) * sp, { l: 5, r: .5, ...o }); Parts.emit(x, 1.2, z, 0, 0, 0, .1, 2.4, '#ffb060', 2.4); }
+function enemyShot(x, z, sp, o = {}) { const d = Math.hypot(boat.x - x, boat.z - z) || 1, a = Math.atan2(boat.x - x, boat.z - z) + (o.a || 0); eb.add(x, z, Math.sin(a) * sp, Math.cos(a) * sp, { l: 5, r: .5, ...o }); Parts.emit(x, 1.2, z, 0, 0, 0, .1, 2.4, '#ff7ae0', 2.4); }
 
 /* ─── Comportements ─── */
 const UPD = {
@@ -186,8 +187,8 @@ const UPD = {
   croco(e, dt, m) { e.vx = Math.sin(e.age * 1.5 + e.ph) * 1.7 + (e.z > -32 && e.z < boat.z ? clamp(boat.x - e.x, -1, 1) * 1.7 : 0); e.ang = e.vx * .13; const u = m.userData, bite = smooth(20, 7, boat.z - e.z), o = Math.max(.08, bite * (.45 + .3 * Math.sin(G.T * 11))); u.up.rotation.x = -o; u.dn.rotation.x = o * .4; u.tail.rotation.y = Math.sin(G.T * 6 + e.ph) * .45; },
   mine(e, dt, m) { e.y = Math.sin(G.T * 2 + e.ph) * .13; if (!e.still) e.x = clamp(e.x + Math.cos(e.age * 1.6 + e.ph) * (e.amp || 1.4) * 1.5 * dt, -LIMX - .6, LIMX + .6); m.rotation.y = G.T * .5; m.userData.l.scale.setScalar(Math.sin(G.T * 9 + e.ph) > .1 ? 1.35 : .5); },
   hippo(e, dt, m) { const want = e.z > e.pop ? 1 : 0; if (want && !e.pd) { e.pd = 1; Parts.splash(e.x, e.z, 1.8); Sound.play('splash'); } e.up = damp(e.up, want, 5, dt); e.y = lerp(-2.6, -.05, e.up) + Math.sin(G.T * 2) * .06; e.vx = e.up > .5 ? Math.sin(e.age * .9 + e.ph) * 1.8 : 0; m.userData.j.rotation.x = .1 + Math.max(0, Math.sin(G.T * 3 + e.ph)) * .5 * e.up; e.foam = 1.3 + e.up; if (e.up < .3 && Math.random() < dt * 9) Parts.emit(e.x + rnd(-1, 1), .1, e.z + rnd(-1, 1), 0, 1, 0, .6, .3, '#dff8ff', 0, 0, .6, .8); },
-  enemy(e, dt, m) { e.vx = Math.sin(e.age * .7 + e.ph) * 1.6; e.ang = e.vx * .08; m.rotation.z = Math.sin(G.T * 1.5 + e.ph) * .05; e.shot -= dt; if (e.shot < 0 && e.z > -70 && e.z < boat.z - 14) { e.shot = 3.2; enemyShot(e.x, e.z + 2.6, 17); } },
-  hunter(e, dt, m) { e.vx = damp(e.vx, clamp(boat.x - e.x, -1, 1) * (e.smart ? 5 : 3.2), 2, dt); e.ang = e.vx * .07; m.rotation.z = -e.vx * .03; if (e.z > -44 && e.age < 13) e.vz = damp(e.vz, -World.flow + 2.5, 2.4, dt); else e.vz = damp(e.vz, 3, 1, dt); e.shot -= dt; if (e.shot < 0 && e.z > -72 && e.z < boat.z - 12) { e.shot = e.smart ? 1.6 : 2.1; for (const s of [-.07, .07]) enemyShot(e.x, e.z + 2.6, 19, { a: s }); } },
+  enemy(e, dt, m) { e.vx = Math.sin(e.age * .7 + e.ph) * 1.6; e.ang = e.vx * .08; m.rotation.z = Math.sin(G.T * 1.5 + e.ph) * .05; e.shot -= dt; if (e.shot < 0 && e.z > -70 && e.z < boat.z - 23) { e.shot = 3.2; enemyShot(e.x, e.z + 2.6, 17); } },
+  hunter(e, dt, m) { e.vx = damp(e.vx, clamp(boat.x - e.x, -1, 1) * (e.smart ? 5 : 3.2), 2, dt); e.ang = e.vx * .07; m.rotation.z = -e.vx * .03; if (e.z > -44 && e.age < 13) e.vz = damp(e.vz, -World.flow + 2.5, 2.4, dt); else e.vz = damp(e.vz, 3, 1, dt); e.shot -= dt; if (e.shot < 0 && e.z > -72 && e.z < boat.z - 21) { e.shot = e.smart ? 1.6 : 2.1; for (const s of [-.07, .07]) enemyShot(e.x, e.z + 2.6, 19, { a: s }); } },
   barrel(e, dt, m) { e.y = Math.sin(G.T * 2.6 + e.ph) * .16; m.rotation.z = Math.sin(G.T * 1.7 + e.ph) * .2; if (Math.random() < dt * 9) Parts.emit(e.x + .17, 1.6 + e.y, e.z, rnd(-.6, .6), 2, 0, .4, .3, '#ffb040', 3); },
   turtle(e, dt, m) { if (Math.abs(e.x) > LIMX) e.vx = -Math.sign(e.x) * Math.abs(e.vx); e.ang = e.vx * .3; e.y = Math.sin(G.T * 2 + e.ph) * .07; const f = Math.sin(G.T * 4 + e.ph) * .5; m.userData.f1.rotation.y = f; m.userData.f2.rotation.y = -f; },
   shark(e, dt, m) { if (e.back) { e.vz = -World.flow - 8.5; if (e.z > boat.z - 2) e.vx = damp(e.vx, clamp(boat.x - e.x, -1, 1) * 4.5, 2, dt); e.ang = PI + e.vx * .06; } else { e.vx = damp(e.vx, (e.z > -60 ? clamp(boat.x - e.x, -1, 1) * 5.2 : Math.sin(e.age) * 3), 2, dt); e.ang = e.vx * .09; } const j = !e.back && e.z > boat.z - 17 ? clamp((e.z - boat.z + 17) / 15, 0, 1) : 0; if (j > 0 && !e.jp) { e.jp = 1; Parts.splash(e.x, e.z, 1.5); Sound.play('splash'); } e.y = -.22 + Math.sin(j * PI) * 1.5; m.rotation.x = -Math.cos(j * PI) * .5 * (j > 0 && j < 1); m.userData.t.rotation.y = Math.sin(G.T * 9 + e.ph) * .4; },
@@ -196,7 +197,7 @@ const UPD = {
   whirl(e, dt) { for (const o of E) if (o !== e && !K[o.t].hard && !K[o.t].air && o.t !== 'whirl' && o.t !== 'gate' && o.t !== 'current') { const dx = e.x - o.x, dz = e.z - o.z, d = Math.hypot(dx, dz); if (d < 5.2 && d > .1) { const f = (5.6 - d) * 1.7 * dt / d; o.x += (dx + dz * .9) * f; o.z += (dz - dx * .9) * f; o.ang += dt * 5; if (d < .9) { if (o.t === 'chick') Pop.show('…', o.x, 1, o.z, 'bad'); Parts.splash(o.x, o.z, 1); o.gone = 1; } } }
     const dx = e.x - boat.x, dz = e.z - boat.z, d = Math.hypot(dx, dz); if (d < 6.2 && boat.dash <= 0 && S.running) { const f = (6.6 - d) * 3.1 * dt / (d || 1); boat.x += (dx + dz * .8) * f; boat.z += (dz - dx * .8) * f * .6; boat.roll += dt * 1.5; if (d < 1.3) hitBoat(); } if (Math.random() < dt * 20) { const a = rnd(TAU); Parts.emit(e.x + Math.cos(a) * 3.2, .2, e.z + Math.sin(a) * 3.2, -Math.cos(a) * 4 - Math.sin(a) * 4, .6, -Math.sin(a) * 4 + Math.cos(a) * 4 - World.flow * .5, .6, .3, '#ffffff', 0, 0, 0, .8); } },
   current(e, dt) { if (S.running && Math.abs(boat.x - e.x) < e.hw && Math.abs(boat.z - e.z) < e.hl && boat.dash <= 0) boat.x += e.d * 7.5 * dt; },
-  tentacle(e, dt, m) { e.vz = -World.flow; if (e.age < 1) e.up = 0; else { if (!e.pd) { e.pd = 1; Parts.splash(e.x, e.z, 2); Sound.play('splash'); shake(.2); } e.up = e.age < 2.5 ? damp(e.up, 1, 13, dt) : damp(e.up, -.2, 6, dt); } if (e.age > 3.1) e.gone = 1; e.y = lerp(-5.6, -.4, e.up); m.rotation.z = Math.sin(G.T * 5 + e.ph) * .16; m.rotation.x = Math.sin(G.T * 3.4 + e.ph) * .12; e.near = 9; }
+  tentacle(e, dt, m) { e.vz = -World.flow; if (e.age < 1.2) e.up = 0; else { if (!e.pd) { e.pd = 1; Parts.splash(e.x, e.z, 2); Sound.play('splash'); shake(.2); } e.up = e.age < e.hold ? damp(e.up, 1, 13, dt) : damp(e.up, -.2, 9, dt); } if (e.age > e.hold + .6) e.gone = 1; e.y = lerp(-5.6, -.4, e.up); m.rotation.z = Math.sin(G.T * 5 + e.ph) * .16; m.rotation.x = Math.sin(G.T * 3.4 + e.ph) * .12; e.near = 9; }
 };
 
 /* ─── Boss ─── */
@@ -207,7 +208,7 @@ function spawnBoss(kind, tier = 0) {
 }
 function hurtBoss(d) { if (!boss || boss.dead) return; boss.hp -= d; if (G.T - (boss.lf || 0) > .26) { boss.lf = G.T; boss.fl = .07; Pool.flash(boss.m, true); } Sound.play('hit'); gain(0, .12 * d); UI.boss(boss); if (boss.hp <= 0) killBoss(); }
 function killBoss() {
-  const b = boss; b.dead = 1; b.dt = 0; b.hit = false; marks = []; for (const e of E) if (e.t === 'tentacle') e.age = Math.max(e.age, 2.5); eb.clear(); G.slowmo = .9; Sound.play('bigboom'); shake(1.2); haptic('success'); addScore(10, b.x, 5, b.z, 'big'); UI.toast(T('bossDown'), 'gold'); UI.boss(null); Sound.boss = false; S.kills++; gain(100, 40); S.bosses = (S.bosses || 0) + 1;
+  const b = boss; b.dead = 1; b.dt = 0; b.hit = false; marks = []; for (const e of E) if (e.t === 'tentacle') e.age = Math.max(e.age, e.hold); eb.clear(); G.slowmo = .9; Sound.play('bigboom'); shake(1.2); haptic('success'); addScore(10, boat.x, 4, boat.z - 5, 'huge'); UI.toast(T('bossDown'), 'gold'); UI.boss(null); Sound.boss = false; S.kills++; gain(100, 40); S.bosses = (S.bosses || 0) + 1;
 }
 function mortar(x, z, r = 2.4, t = 1.15) { marks.push({ x: clamp(x, -LIMX, LIMX), z, r, t, m: t }); }
 function updBoss(dt) {
@@ -221,7 +222,8 @@ function updBoss(dt) {
     if (go) { const k = b.n++ % 3; b.atk = [2.5, 2.7, 3][k]; if (k === 0) { for (let i = -2; i < 3; i++) enemyShot(b.x, b.z + 7, 18, { a: i * .15, k: 1.5, r: .62 }); Sound.play('boom'); } else if (k === 1) { mortar(boat.x, boat.z); mortar(boat.x + rnd(3, 5), boat.z + rnd(-3, 3)); mortar(boat.x - rnd(3, 5), boat.z + rnd(-3, 3)); Sound.play('boom'); } else for (let i = -1; i < 2; i++) add('barrel', b.x + i * 3.4, b.z + 6, { vz: rnd(-3, 2), vx: i * .6 }); }
   } else if (b.kind === 'kraken') {
     b.x = Math.sin(b.t * .4) * 3.6; b.z = b.hz + Math.sin(b.t * .8) * 1.5; u.T.forEach((t, i) => { t.rotation.z = Math.sin(b.t * 2 + i) * .22; t.rotation.x = Math.sin(b.t * 1.6 + i * 2) * .16; }); const s = 1 + Math.sin(b.t * 2.6) * .03; m.scale.set(s, 1 / s, s);
-    if (go) { const k = b.n++ % 3; b.atk = [3.2, 2.4, 3.4][k]; if (k === 0) for (let i = 0; i < 3; i++) setTimeout(() => { if (boss === b && !b.dead && S.running && !paused) add('tentacle', boat.x + boat.vx * .12, boat.z - rnd(0, 1.5), { up: 0 }); }, i * 620); else if (k === 1) for (let i = -1; i < 2; i++) enemyShot(b.x, b.z + 3, 16, { a: i * .2, k: 1.7, r: .7 }); else { const gap = rnd(4) | 0; for (let i = 0; i < 4; i++) if (i !== gap) add('tentacle', -6.6 + i * 4.4, boat.z - 2, { up: 0 }); } }
+    if (b.q) b.q = b.q.map(t => t - dt).filter(t => { if (t > 0) return true; add('tentacle', boat.x + boat.vx * .12, boat.z - rnd(0, 1.5), { up: 0, hold: 1.85 }); return false; });   // une seule dressée à la fois : il reste toujours une issue
+    if (go) { const k = b.n++ % 3; b.atk = [4.4, 2.6, 3.8][k]; if (k === 0) b.q = [0, .8, 1.6]; else if (k === 1) for (let i = -1; i < 2; i++) enemyShot(b.x, b.z + 3, 16, { a: i * .2, k: 1.7, r: .7 }); else { const gap = rnd(4) | 0; for (let i = 0; i < 4; i++) if (i !== gap) add('tentacle', -6.6 + i * 4.4, boat.z - 2, { up: 0, hold: 2.3 }); } }
   } else {
     u.tail.rotation.y = Math.sin(b.t * 4) * .4; const O = b.st === 'charge' ? .75 : .14 + Math.max(0, Math.sin(b.t * 2.2)) * .22; u.up.rotation.x = damp(u.up.rotation.x, -O, 8, dt); u.dn.rotation.x = -u.up.rotation.x * .4;
     if (b.st === 'fight') { b.vx = clamp(boat.x - b.x, -1, 1) * 3.6; b.x = clamp(b.x + b.vx * dt, -6.4, 6.4); b.ang = b.vx * .05; b.z = b.hz + Math.sin(b.t) * 1.5; if (go) { if (b.n++ % 2 === 0) { b.st = 'aim'; b.sa = 1.15 / rage; Sound.play('alarm'); } else { b.atk = 1.8; for (let i = -1; i < 2; i++) enemyShot(b.x, b.z + 6, 19, { a: i * .17, k: 1.4, r: .6 }); if (E.filter(e => e.t === 'croco').length < 2) add('croco', clamp(b.x + pick([-5, 5]), -LIMX, LIMX), b.z - 8, { vz: 3 }); } } }
@@ -273,7 +275,7 @@ function step(rdt) {
     if (hit) pb.L.splice(i, 1);
   }
   for (let i = eb.L.length - 1; i >= 0; i--) {
-    const b = eb.L[i]; b.x += b.vx * wdt; b.z += b.vz * wdt; b.l -= wdt; if (Math.random() < wdt * 26) Parts.emit(b.x, b.y, b.z, 0, .4, 0, .3, .8, '#ff7a2f', 1.6);
+    const b = eb.L[i]; b.x += b.vx * wdt; b.z += b.vz * wdt; b.l -= wdt; if (Math.random() < wdt * 26) Parts.emit(b.x, b.y, b.z, 0, .4, 0, .3, .7, '#ff3fc4', 1.5);
     if (b.l <= 0 || b.z > 30 || Math.abs(b.x) > RIVER + 3) { eb.L.splice(i, 1); continue; } if (play && S.running && Math.hypot(b.x - boat.x, b.z - clamp(b.z, boat.z - 1.6, boat.z + 1.5)) < b.r + .72) { if (boat.inv > 0 || boat.dash > 0) { if (boat.dash > 0) eb.L.splice(i, 1); continue; } eb.L.splice(i, 1); hitBoat(); break; }
   }
   updSubs(wdt); updMarks(wdt); updWave(dt); updConvoy(dt);
@@ -291,7 +293,7 @@ function levelUp(lv) {
 function callSub() { const s = boat.x > 0 ? -1 : 1; subs.push({ m: Pool.get('sub'), x: s * 5.4, z: 34, t: .6 }); }
 function updSubs(dt) {
   if (S.running) {
-    if (S.bossAt && (S.bossAt.t -= dt) <= 0) { spawnBoss(S.bossAt.k, S.bossAt.tier); S.bossAt = null; }
+    if (S.bossAt && !boss && (S.bossAt.t -= dt) <= 0) { spawnBoss(S.bossAt.k, S.bossAt.tier); S.bossAt = null; }
     if (isMS() && !boss && !S.bossAt && S.score >= (S.nextBoss || (S.nextBoss = S.score + 120))) { S.nextBoss = S.score + 260; S.msN = (S.msN || 0) + 1; S.bossAt = { t: 1, k: ['galleon', 'kraken', 'crocboss'][S.msN % 3], tier: S.msN }; }
   }
   for (let i = subs.length - 1; i >= 0; i--) {
@@ -301,7 +303,7 @@ function updSubs(dt) {
   }
   for (let i = tb.L.length - 1; i >= 0; i--) { const b = tb.L[i], g = b.g; b.l -= dt; Parts.emit(b.x, .5, b.z, rnd(-.5, .5), .5, 3, .45, .6, '#d5f6ff', 0, 0, .6, .7); if (b.l <= 0 || (g !== boss && !E.includes(g))) { tb.L.splice(i, 1); continue; } const dx = g.x - b.x, dz = g.z - b.z, d = Math.hypot(dx, dz) || 1; b.vx = damp(b.vx, dx / d * 48, 7, dt); b.vz = damp(b.vz, dz / d * 48, 7, dt); b.x += b.vx * dt; b.z += b.vz * dt; if (d < g.r + 1) { tb.L.splice(i, 1); if (g === boss) { hurtBoss(6); Parts.boom(b.x, 1, b.z, .9); Sound.play('boom'); } else if (K[g.t].hp) hurtE(g, 12); else { drop(g); addScore(1, g.x, 2, g.z, 'kill'); Parts.boom(g.x, 1, g.z, 1); Sound.play('boom'); } } }
 }
-function updMarks(dt) { for (let i = marks.length - 1; i >= 0; i--) { const m = marks[i]; m.t -= dt; if (m.t <= 0) { marks.splice(i, 1); Parts.boom(m.x, .6, m.z, 1.1); Parts.splash(m.x, m.z, 2); Sound.play('boom'); shake(.3); if (S.running && Math.hypot(boat.x - m.x, boat.z - m.z) < m.r + .3) hitBoat(); } } }
+function updMarks(dt) { for (let i = marks.length - 1; i >= 0; i--) { const m = marks[i]; m.t -= dt; if (m.t <= 0) { marks.splice(i, 1); Parts.boom(m.x, .5, m.z, .5); Parts.splash(m.x, m.z, 1); Sound.play('boom'); shake(.3); if (S.running && Math.hypot(boat.x - m.x, boat.z - m.z) < m.r + .3) hitBoat(); } } }
 function updWave(dt) {
   const w = G.wave; if (!w) return; w.r += (28 + w.r * 1.7) * dt; if (boss?.hit && !w.b && w.r > boat.z - boss.z) { w.b = 1; hurtBoss(Math.round(10 + boss.max * .1)); }
   for (const e of E.slice()) { const c = K[e.t]; if (e.wv || Math.hypot(e.x - w.x, e.z - w.z) > w.r) continue; e.wv = 1; if (e.t === 'chick') { drop(e); save(e); } else if (e.t === 'gold') { drop(e); take(e); } else if (e.t === 'rock') { drop(e); addScore(1, e.x, 2.4, e.z, 'kill'); Parts.burst(e.x, .8, e.z, 12, { c: ['#8b929e', '#c3c9d2'], v: 11, l: .8, s: .6 }); } else if (c.hp) { e.hp = 0; if (c.boom) { drop(e); S.kills++; addScore(1, e.x, 2.4, e.z, 'kill'); Parts.boom(e.x, 1, e.z, 1); } else destroy(e); } }
@@ -324,7 +326,7 @@ const In = {
   world(cx, cy) { _v.set(cx / Gfx.w * 2 - 1, 1 - cy / Gfx.h * 2, .5).unproject(camera).sub(camera.position); if (_v.y >= -.01) return null; const t = (.6 - camera.position.y) / _v.y; return [camera.position.x + _v.x * t, camera.position.z + _v.z * t]; },
   init() {
     const c = $('gc');
-    addEventListener('keydown', e => { if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter') && G.mode !== 'play') return; this.keys[e.code] = true; if (/^Arrow|Space/.test(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'Escape' || e.code === 'KeyP') togglePause(); else if (e.code === 'Space') { if (paused) togglePause(); else dash(); } else if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') crow(); else if (e.code === 'Enter' && G.mode !== 'play' && UI.canStart) startGame(); if (this.kx() || this.kz()) boat.tx = null; });
+    addEventListener('keydown', e => { if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter') && (G.mode !== 'play' || paused)) return; this.keys[e.code] = true; if (/^Arrow|Space/.test(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'Escape' || e.code === 'KeyP') togglePause(); else if (e.code === 'Space') { if (paused) togglePause(); else dash(); } else if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') crow(); else if (e.code === 'Enter') { if (paused) togglePause(); else if (G.mode !== 'play' && UI.canStart) startGame(); } if (this.kx() || this.kz()) boat.tx = null; });
     addEventListener('keyup', e => { this.keys[e.code] = false; }); addEventListener('blur', () => { this.keys = {}; });
     c.addEventListener('pointerdown', e => {
       if (!S.running || paused) return; e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (_) {} if (e.pointerType === 'mouse') { if (e.button === 2) crow(); else dash(); return; }
@@ -373,11 +375,13 @@ function drawDecals() {
   const D = Decals; D.begin();
   for (const e of E) { const c = K[e.t]; if (e.z < -115 && e.t !== 'whirl') continue;
     if (e.t === 'whirl') D.add(DEC.whirl, e.x, e.z, 5, 5, 1, '#8a6bff'); else if (e.t === 'current') D.add(DEC.arrows, e.x, e.z, e.hw, e.hl, 1, '#7af0ff', e.d > 0 ? PI : 0); else if (e.t === 'eagle') D.add(DEC.shadow, e.x, e.z, 2.6 - e.y * .1, 1.6, clamp(1.2 - e.y * .08, .3, 1)); else if (e.t === 'trunk') D.add(DEC.foam, e.x, e.z, e.lx * 1.45, 1.7, .8, '#fff', e.ang, e.ph); else if (e.foam) D.add(DEC.foam, e.x, e.z - (e.lz ? .2 : 0), e.foam, e.foam + e.lz * .8, .85, '#fff', e.ang, e.ph);
-    if (e.t === 'crate') D.add(DEC.glow, e.x, e.z, 3.4, 3.4, .55 + Math.sin(G.T * 5) * .15, e.m.userData.C, 0, 0, 1); if (e.t === 'gold') D.add(DEC.glow, e.x, e.z, 3.6, 3.6, .6, '#ffc21a'); if (e.t === 'hippo' && e.up < .4 && e.z > -70) D.add(DEC.target, e.x, e.z, 2, 2, .4, '#ffb347'); if (e.t === 'tentacle' && e.age < 1.1) D.add(DEC.target, e.x, e.z, 1.9, 1.9, 1, '#ff3b5e'); if (e.t === 'eagle' && e.st && e.sa < 1.2) D.add(DEC.target, e.tx, boat.z, 1.6, 1.6, .9, '#ff3b5e'); if (e.t === 'mine') D.add(DEC.glow, e.x, e.z, 2.2, 2.2, .35 + Math.sin(G.T * 9 + e.ph) * .25, '#ff2a2a'); }
+    if (e.back && e.z > boat.z + 1) D.add(DEC.lane, e.x, boat.z + 3, 1.3, 7, .9, '#ff3b2f'); // couloir du requin qui arrive par derrière
+    if (e.t === 'crate') D.add(DEC.glow, e.x, e.z, 3.4, 3.4, .55 + Math.sin(G.T * 5) * .15, e.m.userData.C, 0, 0, 1); if (e.t === 'gold') D.add(DEC.glow, e.x, e.z, 3.6, 3.6, .6, '#ffc21a'); if (e.t === 'hippo' && e.up < .4 && e.z > -70) D.add(DEC.target, e.x, e.z, 2, 2, .4, '#ffb347'); if (e.t === 'tentacle' && e.age < 1.3) D.add(DEC.target, e.x, e.z, 1.9, 1.9, 1, '#ff3b5e'); if (e.t === 'eagle' && e.st && e.sa < 1.2) D.add(DEC.target, e.tx, boat.z, 1.6, 1.6, .9, '#ff3b5e'); if (e.t === 'mine') D.add(DEC.glow, e.x, e.z, 2.2, 2.2, .35 + Math.sin(G.T * 9 + e.ph) * .25, '#ff2a2a'); }
   if (boss && !boss.dead) { D.add(DEC.foam, boss.x, boss.z, boss.r * 1.7, boss.r * 1.7 + boss.lz, 1); if (boss.st === 'aim') D.add(DEC.lane, boss.x, boat.z - 10, 2.9, 30, .8, '#ff3b2f'); }
   for (const m of marks) D.add(DEC.target, m.x, m.z, m.r * (1 + m.t * .25), m.r * (1 + m.t * .25), 1, '#ff3b2f'); for (const s of subs) D.add(DEC.foam, s.x, s.z, 2, 5, .9); for (const c of convoy) if (c.j <= 0) D.add(DEC.foam, c.x, c.z, 1, 1, .7);
+  for (const b of eb.L) D.add(DEC.glow, b.x, b.z, 1.9 * (b.k || 1), 1.9 * (b.k || 1), .75, '#ff1fb4');
   if (G.wave) { D.add(DEC.ring, G.wave.x, G.wave.z, G.wave.r * 1.16, G.wave.r * 1.16, clamp(1.4 - G.wave.r / 100, 0, 1), '#ffb82e', 0, 0, 1.5); D.add(DEC.ring, G.wave.x, G.wave.z, G.wave.r * .8, G.wave.r * .8, clamp(1 - G.wave.r / 80, 0, 1), '#ffffff', 0, 0, .7); }
-  for (const d of Decals2) D.add(d.t, d.x, d.z, d.r, d.r, d.a * d.l / d.m, d.c, 0, 0, d.k); if (S.magnet > 0) D.add(DEC.ring, boat.x, boat.z, 4 + G.T * 9 % 9, 4 + G.T * 9 % 9, 1 - (G.T * 9 % 9) / 9, '#ff4d5e', 0, 0, 1.2); if (boat.sink < .5) D.add(DEC.shadow, boat.x, boat.z + .2, 1.8, 3.3, .8); D.end();
+  for (const d of Decals2) D.add(d.t, d.x, d.z, d.r, d.r, d.a * d.l / d.m, d.c, 0, 0, d.k); if (S.magnet > 0) D.add(DEC.ring, boat.x, boat.z, 4 + G.T * 9 % 9, 4 + G.T * 9 % 9, 1 - (G.T * 9 % 9) / 9, '#ffd23f', 0, 0, 1.1); if (boat.sink < .5) D.add(DEC.shadow, boat.x, boat.z + .2, 1.8, 3.3, .8); D.end();
 }
 
 /* ─── Boucle principale ─── */

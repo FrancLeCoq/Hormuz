@@ -25,7 +25,7 @@ The boat fires by itself.
 - Chicks are worth 1 to 4 points. They follow the boat in a convoy.
 - Chain rescues and hits to raise the combo: ×2, ×3, ×4, then ×5.
 - Turbo uses energy, which comes back over time and faster with each rescue.
-- Crates hold a shield, a multi-shot, a chick magnet or slow motion.
+- Crates hold a shield, a multi-shot, a chick magnet or slow motion. The first crate of a run is always a shield.
 - Without $FRANC: 1 life. With $FRANC: 10 lives, plus one every 250 points.
 
 ## 🗺️ Level progression
