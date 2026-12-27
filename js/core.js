@@ -41,7 +41,7 @@ const I18N = {
   fr: {
     subtitle: 'Sauve les poussins. Survis au fleuve.', play: 'JOUER', loading: 'Chargement…', scores: 'Meilleurs scores',
     noFranc: 'Sans $FRANC', oneLife: '1 vie', withFranc: 'Avec $FRANC', tenLives: '10 vies + bonus',
-    walletOk: 'Wallet connecté', walletOkSub: 'Connecté', walletNo: 'Débloque 10 vies', walletNoSub: 'Wallet non connecté', stars: 'Débloqué avec des Stars',
+    walletOk: 'Wallet connecté', walletOkSub: 'Connecté', walletNo: 'Débloque 10 vies', walletNoSub: 'Wallet non connecté', walletEmpty: 'Wallet connecté, sans $FRANC', stars: 'Débloqué avec des Stars',
     gameOver: 'NAUFRAGE', record: 'NOUVEAU RECORD', score: 'Score', level: 'Niveau', best: 'Record', retry: 'REJOUER', menu: 'Menu',
     noScores: 'Aucun score pour le moment', saved: 'Poussins', combo: 'Combo max', kills: 'Coulés', time: 'Durée',
     pause: 'PAUSE', resume: 'REPRENDRE', quit: 'Quitter', music: 'Musique', sfx: 'Effets', gfx: 'Graphismes', ctrl: 'Contrôle',
@@ -60,7 +60,7 @@ const I18N = {
   en: {
     subtitle: 'Save the chicks. Survive the river.', play: 'PLAY', loading: 'Loading…', scores: 'High scores',
     noFranc: 'Without $FRANC', oneLife: '1 life', withFranc: 'With $FRANC', tenLives: '10 lives + bonuses',
-    walletOk: 'Wallet connected', walletOkSub: 'Connected', walletNo: 'Unlock 10 lives', walletNoSub: 'Wallet not connected', stars: 'Unlocked with Stars',
+    walletOk: 'Wallet connected', walletOkSub: 'Connected', walletNo: 'Unlock 10 lives', walletNoSub: 'Wallet not connected', walletEmpty: 'Wallet connected, no $FRANC', stars: 'Unlocked with Stars',
     gameOver: 'SHIPWRECK', record: 'NEW RECORD', score: 'Score', level: 'Level', best: 'Best', retry: 'RETRY', menu: 'Menu',
     noScores: 'No scores yet', saved: 'Chicks', combo: 'Best combo', kills: 'Sunk', time: 'Time',
     pause: 'PAUSED', resume: 'RESUME', quit: 'Quit', music: 'Music', sfx: 'Effects', gfx: 'Graphics', ctrl: 'Controls',

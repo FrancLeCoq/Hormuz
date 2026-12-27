@@ -29,7 +29,7 @@ async function detectFranc() {
 }
 
 /* Scores 100 % locaux */
-function getTop3() { try { const a = JSON.parse(store.get('hormuz_top3', '[]')); return Array.isArray(a) ? a.filter(Number.isFinite) : []; } catch (e) { return []; } }
+function getTop3() { try { const a = JSON.parse(store.get('hormuz_top3', '[]')); return Array.isArray(a) ? a.filter(n => Number.isFinite(n) && n > 0) : []; } catch (e) { return []; } }
 function saveScore() { if (S.score > 0) store.set('hormuz_top3', JSON.stringify([...getTop3(), S.score].sort((a, b) => b - a).slice(0, 3))); }
 
 /* Vibrations */
@@ -39,8 +39,10 @@ function haptic(t) {
 }
 
 function initTelegram() {
-  const tg = TG(); if (tg) try { tg.ready(); tg.expand(); tg.disableVerticalSwipes?.(); tg.setHeaderColor?.('#06182a'); tg.setBackgroundColor?.('#06182a'); } catch (e) {}
-  detectFranc();
+  // Le script de Telegram se charge à part : s'il tarde ou ne répond pas, le jeu démarre quand même
+  const go = () => { const tg = TG(); if (tg) try { tg.ready(); tg.expand(); tg.disableVerticalSwipes?.(); tg.setHeaderColor?.('#06182a'); tg.setBackgroundColor?.('#06182a'); } catch (e) {} clearTimeout(late); again(); };
+  const again = () => { if (_detecting) return setTimeout(again, 500); _lastDetect = 0; detectFranc(); };
+  const late = setTimeout(() => detectFranc(), 3000), s = $('tgs'); if (TG() || window.tgKO) go(); else if (s) { s.addEventListener('load', go); s.addEventListener('error', go); }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (S.running && !paused) togglePause(true); Sound.suspend(true); } else { Sound.suspend(false); if (!S.running) detectFranc(); } });
   // Au menu : revérification rapide seulement si le joueur vient d'ouvrir son wallet, sinon toutes les 2 min
   setInterval(() => { if (S.running || hasFranc || document.hidden) return; if (Date.now() - _walletAt < 300000 || Date.now() - _lastDetect > 120000) detectFranc(); }, 10000);
