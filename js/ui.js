@@ -25,17 +25,17 @@ const UI = {
   scores() { const t = getTop3(), b = $('scoresBox'); b.textContent = ''; if (!t.length) { b.textContent = T('noScores'); return; } t.forEach((s, i) => { const d = document.createElement('div'); d.className = 'sc sc' + i; const r = document.createElement('i'), v = document.createElement('b'); r.textContent = i + 1; v.textContent = s.toLocaleString(LANG); d.append(r, v); b.append(d); }); },
   franc() {
     const w = $('wallet'); w.classList.toggle('ok', hasFranc); w.disabled = hasFranc; $('wTitle').textContent = T(hasFranc ? 'walletOk' : 'walletNo');
-    $('wSub').textContent = !hasFranc ? T('walletNoSub') : unlockReason === 'stars' ? T('stars') : (unlockReason === 'ton' ? 'TON' : 'Solana') + ' · ' + (francBalance ? francBalance.toLocaleString(LANG) : '?') + ' $FRANC'; $('rNo').classList.toggle('me', !hasFranc); $('rYes').classList.toggle('me', hasFranc);
+    $('wSub').textContent = !hasFranc ? T(walletLinked ? 'walletEmpty' : 'walletNoSub') : unlockReason === 'stars' ? T('stars') : (unlockReason === 'ton' ? 'TON' : 'Solana') + ' · ' + (francBalance ? francBalance.toLocaleString(LANG) : '?') + ' $FRANC'; $('rNo').classList.toggle('me', !hasFranc); $('rYes').classList.toggle('me', hasFranc);
   },
   menu() { this.show('menu'); this.franc(); if (!$('scoresBox').hidden) this.scores(); },
   start() { this.show(null); this.c = {}; this.combo(false); this.boss(null); $('banner').className = ''; $('tip').className = ''; $('toast').className = ''; this.hud(true); this.level(1, 0); },
-  pause(v) { this.show(v ? 'pause' : null); if (v) $('btnResume').focus({ preventScroll: true }); },
+  pause(v) { this.show(v ? 'pause' : null); if (v) setTimeout(() => paused && $('btnResume').focus({ preventScroll: true }), 80); },
   over() {
     const best = Math.max(S.score, getTop3()[0] || 0), rec = S.score > 0 && S.score > (S.rec || 0); $('tip').className = '';
     setTimeout(() => {
       if (G.mode !== 'over') return; $('ovTitle').textContent = rec ? T('record') : T('gameOver'); $('over').classList.toggle('rec', rec); $('ovLv').textContent = isMS() ? T('sudden') : T('level') + ' ' + getLv() + ' · ' + T('b' + biomeOf(getLv())); $('ovSaved').textContent = S.saved; $('ovCombo').textContent = S.best; $('ovKills').textContent = S.kills;
-      const s = S.gameSeconds | 0; $('ovTime').textContent = (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'); $('ovBest').textContent = best.toLocaleString(LANG); this.show('over'); const end = S.score, t0 = performance.now(), run = n => { const k = clamp((n - t0) / 900, 0, 1); $('ovScore').textContent = Math.round(end * (1 - Math.pow(1 - k, 3))).toLocaleString(LANG); if (k < 1 && G.mode === 'over') requestAnimationFrame(run); }; $('ovScore').textContent = end.toLocaleString(LANG); if (!calm) requestAnimationFrame(run); $('btnRetry').focus({ preventScroll: true });
-    }, 2300);
+      const s = S.gameSeconds | 0; $('ovTime').textContent = (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'); $('ovBest').textContent = best.toLocaleString(LANG); this.show('over'); const end = S.score, t0 = performance.now(), run = n => { const k = clamp((n - t0) / 900, 0, 1); $('ovScore').textContent = Math.round(end * (1 - Math.pow(1 - k, 3))).toLocaleString(LANG); if (k < 1 && G.mode === 'over') requestAnimationFrame(run); }; $('ovScore').textContent = end.toLocaleString(LANG); if (!calm) requestAnimationFrame(run); setTimeout(() => G.mode === 'over' && $('btnRetry').focus({ preventScroll: true }), 80);
+    }, 1500);
   },
   set(k, v, f) { if (this.c[k] !== v) { this.c[k] = v; f(v); } },
   hud(force) {
@@ -64,7 +64,7 @@ const UI = {
   let ok = false; try { ok = Gfx.init(); } catch (e) { console.error(e); }
   if (!ok) { document.body.classList.add('no3d'); UI.init(); return; }   // pas de 3D : renvoi vers la version classique
   Parts.init(); Decals.init(); Wake.init(); Pop.init();
-  pb = new Shots(new THREE.SphereGeometry(.2, 6, 5).scale(1, 1, 4.4), '#5fe9ff', 3.2, 90); eb = new Shots(new THREE.IcosahedronGeometry(.42, 1), '#ff7a2a', 3.4, 60); tb = new Shots(new THREE.SphereGeometry(.26, 8, 6).scale(1, 1, 3.4), '#ffb45a', 2.6, 24);
+  pb = new Shots(new THREE.SphereGeometry(.2, 6, 5).scale(1, 1, 4.4), '#5fe9ff', 3.2, 90); eb = new Shots(new THREE.IcosahedronGeometry(.42, 1), '#ff2ab8', 3.2, 60); tb = new Shots(new THREE.SphereGeometry(.26, 8, 6).scale(1, 1, 3.4), '#ffb45a', 2.6, 24);
   World.init(); boat.m = makeBoat(); scene.add(boat.m); Wake.reset(0); In.init(); UI.init(); Gfx.resize();
   G.mode = 'menu'; step(1 / 60); moveCam(10); present(.016); UI.show('menu'); UI.ready(); initTelegram(); _raf = requestAnimationFrame(loop);
 })();
