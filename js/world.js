@@ -15,16 +15,24 @@ const lampLight = new THREE.PointLight(0xffc27a, 0, 26, 1.6);   // lanterne du b
 const boomLight = new THREE.PointLight(0xff8a3a, 0, 60, 1.4);   // explosions
 scene.add(hemi, sun, sun.target, lampLight, boomLight);
 
-/* ─── Biomes ─── */
+/* ─── Les 11 mondes : deux niveaux chacun, le dernier est la mort subite ───
+   g sol · deep/shal eau · tint/ta teinte du ciel · hill relief · terr falaises en marches
+   nt lueurs allumées même de jour · dark lanternes sombres · win heures du monde (la course du soleil s'y arrête) */
 const BIOMES = [
-  { k: 'jungle', g: ['#c9a86a', '#4f9a3a', '#2f7a34', '#3f8f3a'], deep: '#04566e', shal: '#22c7b0', tint: '#bff0d0', ta: .12, hill: 9, amb: 0 },
-  { k: 'ruins', g: ['#8a8560', '#4c7a4a', '#3d6b52', '#5d7f58'], deep: '#0a4a4a', shal: '#3fb58a', tint: '#a8d8b8', ta: .22, hill: 6, amb: 0 },
-  { k: 'canyon', g: ['#e8b377', '#d98a4e', '#c4623a', '#a8492f'], deep: '#085a86', shal: '#2fd0cf', tint: '#ffcf9a', ta: .3, hill: 19, amb: 1, terr: 3 },
-  { k: 'fjord', g: ['#b9cfe0', '#eef6ff', '#ffffff', '#9fb8d0'], deep: '#0a3a66', shal: '#7ad3f2', tint: '#d6ecff', ta: .35, hill: 17, amb: 2 },
-  { k: 'volcano', g: ['#3a3236', '#2b2529', '#231d22', '#4a3436'], deep: '#160f26', shal: '#7a3444', tint: '#c25a3a', ta: .5, hill: 15, amb: 3 },
-  { k: 'hell', g: ['#3a1414', '#260b10', '#1a070c', '#4a1010'], deep: '#1c0308', shal: '#a51616', tint: '#e02a1a', ta: .78, hill: 18, amb: 3 }
+  { k: 'jungle', g: ['#c9a86a', '#4f9a3a', '#2f7a34', '#3f8f3a'], deep: '#04566e', shal: '#22c7b0', tint: '#bff0d0', ta: .12, hill: 9 },
+  { k: 'ruins', g: ['#8a8560', '#4c7a4a', '#3d6b52', '#5d7f58'], deep: '#0a4a4a', shal: '#3fb58a', tint: '#a8d8b8', ta: .22, hill: 6 },
+  { k: 'canyon', g: ['#e8b377', '#d98a4e', '#c4623a', '#a8492f'], deep: '#085a86', shal: '#2fd0cf', tint: '#ffcf9a', ta: .3, hill: 19, terr: 3 },
+  { k: 'swamp', g: ['#5d5a44', '#46603a', '#33503c', '#4d4a5e'], deep: '#12332c', shal: '#7a9a34', tint: '#b48ae0', ta: .34, hill: 5, nt: .6, dark: 1, win: [19.1, 20.1] },
+  { k: 'fjord', g: ['#b9cfe0', '#eef6ff', '#ffffff', '#9fb8d0'], deep: '#0a3a66', shal: '#7ad3f2', tint: '#d6ecff', ta: .35, hill: 17, aur: 1, snow: 1, win: [19.4, 3] },
+  { k: 'egypt', g: ['#f3d695', '#ecc47c', '#e0b066', '#c98f4a'], deep: '#0a6480', shal: '#35d0bd', tint: '#ffdf9a', ta: .3, hill: 8, win: [8.5, 17.6] },
+  { k: 'lagoon', g: ['#fff0c8', '#66d47a', '#3fbf70', '#ffd9a0'], deep: '#0579bd', shal: '#46f2e2', tint: '#c0f4ff', ta: .16, hill: 5, win: [9, 16.5] },
+  { k: 'crystal', g: ['#4a4478', '#3a3568', '#4a3f88', '#5a4a98'], deep: '#14145c', shal: '#7a5cf0', tint: '#8a6aff', ta: .5, hill: 20, nt: 1, dark: 1, win: [20.4, 3] },
+  { k: 'neon', g: ['#4a5068', '#333a4e', '#2b3246', '#3a4058'], deep: '#0c1440', shal: '#3a5cc0', tint: '#7a4aff', ta: .45, hill: 2, nt: 1, dark: 1, win: [20.6, 3] },
+  { k: 'volcano', g: ['#3a3236', '#2b2529', '#231d22', '#4a3436'], deep: '#160f26', shal: '#7a3444', tint: '#c25a3a', ta: .5, hill: 15, nt: .55, dark: 1 },
+  { k: 'hell', g: ['#3a1414', '#260b10', '#1a070c', '#4a1010'], deep: '#1c0308', shal: '#a51616', tint: '#e02a1a', ta: .78, hill: 18, hell: 1, dark: 1 }
 ];
-const biomeOf = lv => lv >= 11 ? 5 : (lv - 1) >> 1;
+const HELL = BIOMES.length - 1;
+const biomeOf = lv => lv >= MAX_LVL ? HELL : (lv - 1) >> 1;
 
 /* ─── Relief ─── */
 const KZ = TAU / CHUNK;
@@ -146,7 +154,7 @@ function chunkGeo(bi, v) {
     }
     const put = o => { const p = 1.5 + R() * (CHUNK - 3); return [s * (edgeAt(p) + o), H(o, p) - .1, -p, o]; };
     DECOR[B.k](g, R, put, s);
-    for (const p of [8, 24, 40]) lantern(g, s * (edgeAt(p) + 1.5), H(1.5, p) - .1, -p, s, bi >= 4 ? '#1d171b' : 0);
+    for (const p of [8, 24, 40]) lantern(g, s * (edgeAt(p) + 1.5), H(1.5, p) - .1, -p, s, B.dark ? '#1d171b' : 0);
   }
   return chunkCache[key] = g.build();
 }
@@ -255,24 +263,20 @@ const water = new THREE.Mesh((() => { const g = new THREE.PlaneGeometry(1, 1, 40
 }));
 water.frustumCulled = false; water.renderOrder = 1; scene.add(water);
 
-/* ─── Pluie, neige, braises, lucioles : particules d'ambiance calculées par la carte graphique ─── */
-const AMB = { uTime: U.uTime, uScroll: U.uScroll, uType: { value: 0 }, uAmt: { value: 0 }, uPx: { value: 1 }, uNight: U.uNight };
-const ambient = new THREE.Points((() => { const n = 420, a = new Float32Array(n * 3), g = new THREE.BufferGeometry(); for (let i = 0; i < a.length; i++) a[i] = Math.random(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); return g; })(), new THREE.ShaderMaterial({
+/* ─── Pluie et neige : calculées par la carte graphique. Rien d'autre ne flotte devant le joueur. ─── */
+const AMB = { uTime: U.uTime, uScroll: U.uScroll, uAmt: { value: 0 }, uPx: { value: 1 } };
+const ambient = new THREE.Points((() => { const n = 170, a = new Float32Array(n * 3), g = new THREE.BufferGeometry(); for (let i = 0; i < a.length; i++) a[i] = Math.random(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); return g; })(), new THREE.ShaderMaterial({
   uniforms: AMB, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-  vertexShader: `uniform float uTime,uScroll,uType,uPx,uNight;varying vec4 vC;varying float vT;
-  void main(){vec3 s=position;float ph=s.x*40.+s.y*17.;vec3 w;float sz=1.;vC=vec4(1.);vT=uType;
-    if(uType<.5){w=vec3((s.x-.5)*44.+sin(uTime*.7+ph)*1.6,1.2+s.y*6.+sin(uTime*.9+ph)*.8,16.-mod(s.z*80.-uScroll,80.));sz=.34;float b=.5+.5*sin(uTime*3.+ph);vC=mix(vec4(.9,1.,.7,.0)*.25,vec4(1.9,1.7,.4,0.)*b*1.6,uNight);}
-    else if(uType<1.5){w=vec3((s.x-.5)*50.+mod(uTime*7.+s.y*20.,20.)-10.,s.y*11.,16.-mod(s.z*70.-uScroll,70.));sz=.2;vC=vec4(1.,.82,.55,.5)*.55;}
-    else if(uType<2.5){w=vec3((s.x-.5)*46.+sin(uTime*.8+ph)*2.,17.-mod(s.y*17.+uTime*3.2,17.),18.-mod(s.z*70.-uScroll,70.));sz=.3;vC=vec4(.95);}
-    else{w=vec3((s.x-.5)*50.+sin(uTime+ph)*1.6,mod(s.y*16.+uTime*2.4,16.),16.-mod(s.z*75.-uScroll,75.));sz=.26;vC=vec4(3.2,.95+s.x*.5,.15,0.)*(1.-w.y/16.);}
-    vec4 m=viewMatrix*vec4(w,1.);gl_Position=projectionMatrix*m;gl_PointSize=clamp(sz*uPx/-m.z,1.,26.);}`,
-  fragmentShader: 'uniform float uAmt;varying vec4 vC;void main(){float a=smoothstep(.5,.05,length(gl_PointCoord-.5))*uAmt;gl_FragColor=vC*a;}'
-})); ambient.frustumCulled = false; ambient.renderOrder = 8; scene.add(ambient);
+  vertexShader: `uniform float uTime,uScroll,uPx;
+  void main(){vec3 s=position;float ph=s.x*40.+s.y*17.;vec3 w=vec3((s.x-.5)*50.+sin(uTime*.8+ph)*2.,17.-mod(s.y*17.+uTime*3.2,17.),4.-mod(s.z*70.-uScroll,70.));
+    vec4 m=viewMatrix*vec4(w,1.);gl_Position=projectionMatrix*m;gl_PointSize=clamp(.17*uPx/-m.z,1.,9.);}`,
+  fragmentShader: 'uniform float uAmt;void main(){float a=smoothstep(.5,.05,length(gl_PointCoord-.5))*uAmt;gl_FragColor=vec4(.9)*a;}'
+})); ambient.frustumCulled = false; ambient.renderOrder = 8; ambient.visible = false; scene.add(ambient);
 const RAIN = { uTime: U.uTime, uAmt: { value: 0 }, uScroll: U.uScroll };
 const rain = new THREE.Mesh((() => { const n = 380, p = [], q = []; for (let i = 0; i < n; i++) { const a = Math.random(), b = Math.random(), c = Math.random(); for (const v of [[-1, 0], [1, 0], [0, 1]]) { p.push(a, b, c); q.push(v[0], v[1]); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(q, 2)); return g; })(), new THREE.ShaderMaterial({
   uniforms: RAIN, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   vertexShader: 'attribute vec2 q;uniform float uTime,uScroll;void main(){vec3 s=position;vec3 w=vec3((s.x-.5)*44.,20.-mod(s.y*20.+uTime*34.,20.),18.-mod(s.z*60.-uScroll,60.));w.x+=q.x*.022;w.y+=q.y*1.5;w.z-=q.y*.3;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
-  fragmentShader: 'uniform float uAmt;void main(){gl_FragColor=vec4(.8,.92,1.1,.34*uAmt);}'
+  fragmentShader: 'uniform float uAmt;void main(){gl_FragColor=vec4(.8,.92,1.1,.26*uAmt);}'
 })); rain.frustumCulled = false; rain.renderOrder = 9; rain.visible = false; scene.add(rain);
 
 /* ─── Cycle jour / nuit ─── */
@@ -289,9 +293,10 @@ const World = {
     for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(chunkGeo(0, i % 3), MAT); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = true; m.userData.i = i - 1; scene.add(m); this.chunks.push(m); }
     this.next = 4;
   },
-  reset(bi = 0) { this.setBiome(bi); this.chunks.forEach((m, k) => m.geometry = chunkGeo(bi, k % 3)); const B = BIOMES[bi], P = this.pal; P.deep.set(B.deep); P.shal.set(B.shal); P.tint.set(B.tint); P.ta = B.ta; P.hell = bi === 5 ? 1 : 0; P.aur = 0; this.weather = { type: 'clear', t: 0, k: 0 }; this.hour = 16; },
+  reset(bi = 0) { this.setBiome(bi); this.chunks.forEach((m, k) => m.geometry = chunkGeo(bi, k % 3)); const B = BIOMES[bi], P = this.pal; P.deep.set(B.deep); P.shal.set(B.shal); P.tint.set(B.tint); P.ta = B.ta; P.hell = B.hell || 0; P.nt = B.nt || 0; P.aur = 0; this.weather = { type: 'clear', t: 0, k: 0 }; this.hour = 16; },
   setBiome(bi) { this.bi = bi; },
-  prepare(bi) { if (bi > 5) return; let v = 0; const go = () => { if (v < 3) { chunkGeo(bi, v++); setTimeout(go, 220); } }; setTimeout(go, 400); },
+  // Construit le décor du monde suivant par petits bouts et libère ceux qui sont loin derrière
+  prepare(bi) { for (const k in chunkCache) { const b = parseInt(k); if (b && b !== bi && Math.abs(b - this.bi) > 1) { chunkCache[k].dispose(); delete chunkCache[k]; } } if (!BIOMES[bi]) return; let v = 0; const go = () => { if (v < 3) { chunkGeo(bi, v++); setTimeout(go, 220); } }; setTimeout(go, 400); },
   setWeather(type, t = 40) { this.weather = { type, t, k: this.weather.k }; },
   update(dt, wdt) {
     this.S += this.flow * wdt; U.uTime.value += wdt; U.uScroll.value = this.S;
@@ -303,14 +308,15 @@ const World = {
     // Méandres
     this.bendT += wdt; this.bend = damp(this.bend, Math.sin(this.bendT * .17) * .0011 + Math.sin(this.bendT * .071 + 2) * .0009, .8, wdt); U.uBend.value.x = this.bend;
     // Heure : la nuit passe plus vite que le jour
-    this.hour = (this.hour + wdt * (this.hour > 20.5 || this.hour < 5 ? .085 : .05)) % 24;
+    const w = BIOMES[this.bi].win, h = this.hour, inside = !w || (w[0] < w[1] ? h >= w[0] && h <= w[1] : h >= w[0] || h <= w[1]);
+    if (!w) this.hour = (h + wdt * (h > 20.5 || h < 5 ? .085 : .05)) % 24; else if (!inside) this.hour = (h + wdt * .95) % 24; else if (Math.abs(h - w[1]) > .1) this.hour = (h + wdt * .02) % 24;
     this.light(dt, wdt);
   },
   light(dt, wdt) {
     const h = this.hour; let i = 0; while (DAY[i + 1].h < h) i++;
     const A = DAY[i], B = DAY[i + 1], t = smooth(A.h, B.h, h), P = this.pal, bio = BIOMES[this.bi], W = this.weather, k = 1 - Math.exp(-.7 * dt);
-    P.deep.lerp(_c.set(bio.deep), k); P.shal.lerp(_c.set(bio.shal), k); P.tint.lerp(_c.set(bio.tint), k); P.ta = lerp(P.ta, bio.ta, k); P.hell = lerp(P.hell, this.bi === 5 ? 1 : 0, k); P.aur = lerp(P.aur, this.bi === 3 ? 1 : 0, k);
-    const night = 1 - smooth(5, 6.8, h) * (1 - smooth(19, 20.6, h)); U.uNight.value = Math.max(night, P.hell, W.k * .6, this.bi === 4 ? .55 : 0);
+    P.deep.lerp(_c.set(bio.deep), k); P.shal.lerp(_c.set(bio.shal), k); P.tint.lerp(_c.set(bio.tint), k); P.ta = lerp(P.ta, bio.ta, k); P.hell = lerp(P.hell, bio.hell || 0, k); P.aur = lerp(P.aur, bio.aur || 0, k);
+    const night = 1 - smooth(5, 6.8, h) * (1 - smooth(19, 20.6, h)); U.uNight.value = Math.max(night, P.hell, W.k * .6, P.nt = lerp(P.nt || 0, bio.nt || 0, k));
     if (W.t > 0) { W.t -= wdt; W.k = damp(W.k, W.t > 4 ? 1 : 0, .5, wdt); } else { W.k = damp(W.k, 0, 1, wdt); if (W.k < .02) W.type = 'clear'; }
     const rainy = W.type === 'rain' ? W.k : 0, mist = W.type === 'fog' ? W.k : 0;
     const bright = lerp(1 - night * .72, .42, P.hell);
@@ -330,8 +336,7 @@ const World = {
     this.flash = damp(this.flash, 0, 5, dt); SKY.uFlash.value = this.flash * .55; hemi.intensity += this.flash * 2.4;
     WATER.uDeep.value.copy(P.deep); WATER.uShal.value.copy(P.shal); WATER.uLit.value = .3 + bright * .75; WATER.uRain.value = rainy;
     const F = scene.fog; F.color.copy(SKY.uHor.value); const near = lerp(lerp(66, 34, rainy), 14, mist), farD = lerp(lerp(188, 145, rainy), 92, mist); F.near = near; F.far = farD; WATER.uFog.value.set(near, farD);
-    let ty = bio.amb, amt = [.8, .5, .85, 1][ty]; if (W.type === 'fog') amt = 1 + mist; if (W.type === 'snow') { ty = 2; amt = 1 + W.k * .6; }
-    if (AMB.uType.value !== ty) { AMB.uAmt.value -= dt; if (AMB.uAmt.value <= 0) { AMB.uType.value = ty; AMB.uAmt.value = 0; } } else AMB.uAmt.value = damp(AMB.uAmt.value, amt, 1, dt);
+    AMB.uAmt.value = damp(AMB.uAmt.value, W.type === 'snow' ? .3 + W.k * .45 : bio.snow ? .3 : 0, .8, dt); ambient.visible = AMB.uAmt.value > .02;
     rain.visible = rainy > .02; RAIN.uAmt.value = rainy;
   }
 };

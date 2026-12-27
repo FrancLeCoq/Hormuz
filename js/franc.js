@@ -30,7 +30,7 @@ async function detectFranc() {
 
 /* Scores 100 % locaux */
 function getTop3() { try { const a = JSON.parse(store.get('hormuz_top3', '[]')); return Array.isArray(a) ? a.filter(n => Number.isFinite(n) && n > 0) : []; } catch (e) { return []; } }
-function saveScore() { if (S.score > 0) store.set('hormuz_top3', JSON.stringify([...getTop3(), S.score].sort((a, b) => b - a).slice(0, 3))); }
+function saveScore(n) { if (n > 0) store.set('hormuz_top3', JSON.stringify([...getTop3(), n].sort((a, b) => b - a).slice(0, 3))); }
 
 /* Vibrations */
 function haptic(t) {
