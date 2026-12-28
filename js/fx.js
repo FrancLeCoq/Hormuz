@@ -126,7 +126,7 @@ const Parts = {
 /* ─── Marques sur l'eau : écume, cibles, ondes, tourbillons, courants ─── */
 const DEC = { foam: 0, target: 1, ring: 2, shadow: 3, glow: 4, whirl: 5, arrows: 6, lane: 7 };
 const Decals = {
-  N: 140, n: 0,
+  N: 200, n: 0,
   init() {
     const g = new THREE.InstancedBufferGeometry(), b = new THREE.PlaneGeometry(1, 1, 6, 6); b.rotateX(-Math.PI / 2); g.index = b.index; g.setAttribute('position', b.attributes.position);
     this.A = new Float32Array(this.N * 4); this.B = new Float32Array(this.N * 4); this.C = new Float32Array(this.N * 3);
