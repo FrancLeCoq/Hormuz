@@ -5,9 +5,9 @@
 'use strict';
 
 /* ─── Réglages du jeu ─── */
-const PTS_LVL = 30;          // palier de base : niv 2 à 30 pts, puis +60, +90, +120…
+const PTS_LVL = 30, PTS_UP = 40;   // points à gagner dans un niveau : 30 au niveau 1, puis 40 de plus à chaque niveau
 const FRANC_BONUS = 250;     // avec $FRANC : une vie offerte tous les 250 pts
-const MAX_LVL = 11;          // niveau 11 = mort subite
+const MAX_LVL = 21;          // 20 niveaux, puis la mort subite
 const RIVER = 9.5;           // demi-largeur de la rivière
 const LIMX = RIVER - 1.7;    // limite latérale du bateau
 const ZMIN = -19, ZMAX = 4;  // limites avant / arrière du bateau
@@ -46,11 +46,15 @@ const I18N = {
     noScores: 'Aucun score pour le moment', saved: 'Poussins', combo: 'Combo max', kills: 'Coulés', time: 'Durée',
     pause: 'PAUSE', resume: 'REPRENDRE', quit: 'Quitter', music: 'Musique', sfx: 'Effets', gfx: 'Graphismes', ctrl: 'Contrôle',
     auto: 'Auto', high: 'Haut', mid: 'Moyen', low: 'Bas', drag: 'Glisser', joy: 'Joystick', on: 'Oui', off: 'Non',
-    sudden: 'MORT SUBITE', next: 'Niv', near: 'FRÔLÉ !', eaten: 'Miam !', crow: 'COCORICO !', crowReady: 'COCORICO PRÊT', newRec: 'NOUVEAU RECORD !',
+    sudden: 'MORT SUBITE', done20: '20 NIVEAUX VAINCUS !', noLife: 'Plus de vie bonus', next: 'Niv', near: 'FRÔLÉ !', eaten: 'Miam !', crow: 'COCORICO !', crowReady: 'COCORICO PRÊT', newRec: 'NOUVEAU RECORD !',
     shield: 'BOUCLIER', multi: 'TIR TRIPLE', magnet: 'AIMANT', slow: 'RALENTI', candy: 'INVINCIBLE', life: '+1 VIE', lost: 'Convoi dispersé !', delivered: 'Convoi à l’abri',
     behind: 'DERRIÈRE TOI !', warn: 'ALERTE', turbo: 'TURBO', noEnergy: 'Énergie !', smash: 'PULVÉRISÉ !', nextLife: 'Vie bonus à',
-    boss1: 'LE GALION NOIR', boss2: 'LE KRAKEN', boss3: 'CROCOZILLA', bossDown: 'BOSS VAINCU',
-    b0: 'Jungle d’émeraude', b1: 'Ruines englouties', b2: 'Canyon d’Ormuz', b3: 'Fjord gelé', b4: 'Gueule du volcan', b5: 'Mer des enfers',
+    galleon: 'LE GALION NOIR', foxboat: 'LE BARON GOUPIL', toadking: 'LE ROI CRAPAUD', kraken: 'LE KRAKEN', hydra: 'L’HYDRE DU NIL', crocboss: 'CROCOZILLA', colossus: 'LE COLOSSE DE CRISTAL', mecha: 'MÉCA-GOUPIL', dragon: 'LE DRAGON DU VOLCAN', bossDown: 'BOSS VAINCU', flee: 'On se reverra !',
+    b0: 'Jungle d’émeraude', b1: 'Ruines englouties', b2: 'Canyon d’Ormuz', b3: 'Marais maudit', b4: 'Fjord gelé', b5: 'Vallée des pharaons', b6: 'Lagon des coraux', b7: 'Grottes de cristal', b8: 'Cité des néons', b9: 'Gueule du volcan', b10: 'Mer des enfers',
+    e_chicks: 'PLUIE DE POUSSINS', e_rapids: 'RAPIDES !', e_raid: 'RAID DE GOUPIL', e_storm: 'TEMPÊTE', e_swarm: 'ESSAIM SACRÉ', e_ambush: 'EMBUSCADE', e_fire: 'PLUIE DE FEU',
+    stolen: 'VOLÉ !', back: 'RENDUS !', swarmDone: 'ESSAIM DÉTRUIT', choose: 'Choisis une amélioration', cont: 'REPRENDRE', newGame: 'Nouvelle partie', of: '/ 20',
+    m_piranha: 'Piranhas : passe quand ils sautent, ou tire dessus', m_fox: 'Baron Goupil vole tes poussins : coule-le pour les récupérer !', m_bat: 'Chauves-souris : elles zigzaguent vite', m_toad: 'Crapaud : le cercle montre où il va retomber', m_ghost: 'Fantôme : inoffensif quand il est transparent', m_witch: 'Sorcière : évite les cercles roses', m_iceberg: 'Iceberg : il se brise en deux', m_yeti: 'Yéti : il lance des boules de neige géantes', m_scarab: 'Scarabées : détruis tout l’essaim pour un bonus', m_mummy: 'Momie : elle se relève une fois', m_puffer: 'Poisson-globe : tire avant qu’il éclate', m_crab: 'Crabe géant : il court d’une rive à l’autre', m_jelly: 'Méduses : passe quand l’arc s’éteint', m_spider: 'Araignée : elle tombe du plafond', m_drone: 'Drone : il largue des bombes sur son passage', m_laser: 'Barrière laser : passe quand elle s’éteint', m_imp: 'Diablotin : il surfe et tire', m_geyser: 'Geyser : reste loin quand il bouillonne',
+    u_cannon: 'Canon de plus', d_cannon: '+1 tir à chaque salve', u_rate: 'Cadence', d_rate: 'Tu tires 15 % plus vite', u_pierce: 'Tirs perçants', d_pierce: 'Tes tirs traversent les ennemis', u_blast: 'Tirs explosifs', d_blast: 'Chaque ennemi coulé explose', u_dash: 'Turbo économe', d_dash: 'Le turbo coûte moins d’énergie', u_boom: 'Turbo de choc', d_boom: 'Le turbo souffle les ennemis proches', u_voice: 'Grande voix', d_voice: 'Le cocorico se charge plus vite', u_magnet: 'Aimant à poussins', d_magnet: 'Les poussins viennent de plus loin', u_aegis: 'Garde du corps', d_aegis: 'Un bouclier à chaque niveau', u_guard: 'Poussins canonniers', d_guard: 'Ton convoi tire avec toi', u_chain: 'Longue chaîne', d_chain: 'Le combo dure plus longtemps', u_long: 'Caisses géantes', d_long: 'Les bonus durent 40 % de plus', u_ram: 'Proue blindée', d_ram: 'Le turbo frappe les boss deux fois plus fort', u_heart: 'Trousse de secours', d_heart: '+2 vies',
     tMoveT: 'Glisse ton doigt pour piloter', tMoveK: 'Pilote à la souris ou aux flèches', tChick: 'Rattrape les poussins : 3 d’affilée = combo',
     tDashT: 'Tape deux fois (ou TURBO) pour foncer à travers les rochers', tDashK: 'Espace ou clic : TURBO, pour foncer à travers les rochers',
     tCrowT: 'Jauge pleine : appuie sur COCORICO !', tCrowK: 'Jauge pleine : touche E pour le COCORICO !',
@@ -65,11 +69,15 @@ const I18N = {
     noScores: 'No scores yet', saved: 'Chicks', combo: 'Best combo', kills: 'Sunk', time: 'Time',
     pause: 'PAUSED', resume: 'RESUME', quit: 'Quit', music: 'Music', sfx: 'Effects', gfx: 'Graphics', ctrl: 'Controls',
     auto: 'Auto', high: 'High', mid: 'Mid', low: 'Low', drag: 'Drag', joy: 'Joystick', on: 'On', off: 'Off',
-    sudden: 'SUDDEN DEATH', next: 'Lvl', near: 'CLOSE CALL!', eaten: 'Yum!', crow: 'COCK-A-DOODLE!', crowReady: 'CROW READY', newRec: 'NEW RECORD!',
+    sudden: 'SUDDEN DEATH', done20: 'ALL 20 LEVELS BEATEN!', noLife: 'No more bonus lives', next: 'Lvl', near: 'CLOSE CALL!', eaten: 'Yum!', crow: 'COCK-A-DOODLE!', crowReady: 'CROW READY', newRec: 'NEW RECORD!',
     shield: 'SHIELD', multi: 'TRIPLE SHOT', magnet: 'MAGNET', slow: 'SLOW MOTION', candy: 'INVINCIBLE', life: '+1 LIFE', lost: 'Convoy scattered!', delivered: 'Convoy safe',
     behind: 'BEHIND YOU!', warn: 'WARNING', turbo: 'TURBO', noEnergy: 'Energy!', smash: 'SMASHED!', nextLife: 'Bonus life at',
-    boss1: 'THE BLACK GALLEON', boss2: 'THE KRAKEN', boss3: 'CROCOZILLA', bossDown: 'BOSS DEFEATED',
-    b0: 'Emerald jungle', b1: 'Sunken ruins', b2: 'Hormuz canyon', b3: 'Frozen fjord', b4: 'Volcano’s maw', b5: 'Sea of hell',
+    galleon: 'THE BLACK GALLEON', foxboat: 'BARON FOX', toadking: 'THE TOAD KING', kraken: 'THE KRAKEN', hydra: 'THE NILE HYDRA', crocboss: 'CROCOZILLA', colossus: 'THE CRYSTAL COLOSSUS', mecha: 'MECHA-FOX', dragon: 'THE VOLCANO DRAGON', bossDown: 'BOSS DEFEATED', flee: 'We’ll meet again!',
+    b0: 'Emerald jungle', b1: 'Sunken ruins', b2: 'Hormuz canyon', b3: 'Cursed swamp', b4: 'Frozen fjord', b5: 'Valley of the pharaohs', b6: 'Coral lagoon', b7: 'Crystal caves', b8: 'Neon city', b9: 'Volcano’s maw', b10: 'Sea of hell',
+    e_chicks: 'CHICK SHOWER', e_rapids: 'RAPIDS!', e_raid: 'FOX RAID', e_storm: 'STORM', e_swarm: 'SACRED SWARM', e_ambush: 'AMBUSH', e_fire: 'RAIN OF FIRE',
+    stolen: 'STOLEN!', back: 'RESCUED!', swarmDone: 'SWARM CLEARED', choose: 'Choose an upgrade', cont: 'CONTINUE', newGame: 'New game', of: '/ 20',
+    m_piranha: 'Piranhas: slip under when they leap, or shoot them', m_fox: 'Baron Fox steals your chicks: sink him to get them back!', m_bat: 'Bats: they zigzag fast', m_toad: 'Toad: the circle shows where it will land', m_ghost: 'Ghost: harmless while see-through', m_witch: 'Witch: avoid the pink circles', m_iceberg: 'Iceberg: it splits in two', m_yeti: 'Yeti: it throws giant snowballs', m_scarab: 'Scarabs: clear the whole swarm for a bonus', m_mummy: 'Mummy: it gets back up once', m_puffer: 'Pufferfish: shoot it before it bursts', m_crab: 'Giant crab: it runs from bank to bank', m_jelly: 'Jellyfish: go when the arc is off', m_spider: 'Spider: it drops from above', m_drone: 'Drone: it drops bombs as it flies by', m_laser: 'Laser gate: go when it is off', m_imp: 'Imp: it surfs and shoots', m_geyser: 'Geyser: stay away when it bubbles',
+    u_cannon: 'Extra cannon', d_cannon: '+1 shot per volley', u_rate: 'Rapid fire', d_rate: 'You shoot 15% faster', u_pierce: 'Piercing shots', d_pierce: 'Your shots go through enemies', u_blast: 'Explosive shots', d_blast: 'Every sunk enemy explodes', u_dash: 'Thrifty turbo', d_dash: 'Turbo costs less energy', u_boom: 'Shock turbo', d_boom: 'Turbo blasts nearby enemies', u_voice: 'Mighty voice', d_voice: 'The crow charges faster', u_magnet: 'Chick magnet', d_magnet: 'Chicks come from further away', u_aegis: 'Bodyguard', d_aegis: 'A shield at every level', u_guard: 'Gunner chicks', d_guard: 'Your convoy shoots with you', u_chain: 'Long chain', d_chain: 'Combos last longer', u_long: 'Giant crates', d_long: 'Bonuses last 40% longer', u_ram: 'Armoured bow', d_ram: 'Turbo hits bosses twice as hard', u_heart: 'First-aid kit', d_heart: '+2 lives',
     tMoveT: 'Slide your finger to steer', tMoveK: 'Steer with the mouse or arrow keys', tChick: 'Catch the chicks: 3 in a row = combo',
     tDashT: 'Double-tap (or TURBO) to smash through rocks', tDashK: 'Space or click: TURBO, to smash through rocks',
     tCrowT: 'Gauge full: hit the CROW button!', tCrowK: 'Gauge full: press E to CROW!',
